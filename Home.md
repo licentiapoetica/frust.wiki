@@ -1,0 +1,16 @@
+# f0ckm wiki
+
+f0ckm is a self-hostable imageboard with extensive tagging, searching and filtering. Most features can be switched on or off in the config file.
+
+## Reference
+
+- [[Configuration]]: every option in `config.yaml`, environment variables, and the site settings stored in the database.
+- [[API]]: authentication, CSRF, errors and conventions shared by all endpoints.
+  - [[Items, tags and uploads|API-Content]]
+  - [[Account and settings|API-Account-and-Settings]]
+  - [[Comments, chat and messaging|API-Social]]
+  - [[Admin and moderation|API-Admin-and-Moderation]]
+
+## Getting started
+
+Setup instructions for production (Docker) and local development are in the [README](https://github.com/licentiapoetica/f0ckm#readme).
