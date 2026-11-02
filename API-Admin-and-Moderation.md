@@ -854,7 +854,7 @@ Saves the toggles on the admin dashboard.
 
 ### `GET /api/v2/admin/config`
 
-Returns the raw `config.json`.
+Returns `config.yaml`, parsed into JSON.
 
 - **Auth:** Admin (inline check, 401 JSON).
 - **Response:** `{"success":true,"config":{...}}`
@@ -862,14 +862,15 @@ Returns the raw `config.json`.
 
 ### `POST /api/v2/admin/config`
 
-Overwrites `config.json`, and `config.yaml` if it exists, then merges the new object into the running config.
+Saves the config to `config.yaml` and reloads it into the running config. Only values that changed are rewritten, so the file's comments and key order are kept.
 
 - **Auth:** Admin (inline check, 401 JSON).
 - **Params:** JSON body `{"config":{...}}`, or the config object itself as the body. A JSON string is also accepted.
-- **Response:** `{"success":true,"message":"Configuration saved to config.json"}`. An invalid payload returns 400.
+- **Response:** `{"success":true,"message":"Configuration saved to config.yaml"}`. An invalid payload, or a `config.yaml` that has syntax errors, returns 400.
 - **Notes:**
-  - The whole file is replaced, so send the full config, not a patch.
-  - The in-memory merge is shallow (`Object.assign`), and some settings only take effect after a restart.
+  - Send the full config, not a patch: keys missing from the body are removed from the file.
+  - Top-level sections are replaced in memory; settings read once at startup still need a restart.
+  - Fails in Docker, where `config.yaml` is mounted read-only.
   - Audited as `update_config_file`.
 
 ### `POST /admin/motd`

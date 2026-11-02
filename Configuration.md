@@ -1,10 +1,10 @@
 # Configuration
 
-f0ckm is configured through `config.yaml` in the repository root (copy it from `config_example.yaml`). The app itself reads `config.json`, which `scripts/generate-config.mjs` compiles from `config.yaml`. `npm start` and `npm run dev` run this step automatically; you can also run `npm run config:gen` (one-off), `npm run config:watch` (recompile on every save) or `npm run config:to-yaml` (convert an existing `config.json` back to YAML). The server watches `config.json` and merges changes into the running config, but many values are read only once at startup (port, database, chat clients, IP hash secret, most template flags), so **restart after changing the config**.
+f0ckm is configured through a single file, `config.yaml` in the repository root (copy it from `config_example.yaml`). The server watches it and applies edits to the running config. A file that fails to parse is ignored and the running config stays in place. Many values are read only once at startup (port, database, chat clients, IP hash secret, most template flags), so **restart after changing those**. Installs that still have an old `config.json` convert it once with `npm run config:migrate` (see the README).
 
 Some settings live in the database instead and are changed in the admin panel. See [Site settings (admin panel)](#site-settings-admin-panel).
 
-> The admin panel also has a config editor (`/api/v2/admin/config`) that writes `config.json` and overwrites `config.yaml` (comments are lost). It is admin-only.
+> The admin config API (`/api/v2/admin/config`) also reads and writes `config.yaml`, keeping its comments. It is admin-only.
 
 ## Contents
 
@@ -386,7 +386,7 @@ The app does not load `.env` itself. Docker Compose reads it. For a bare-metal i
 | `f0ckm_TAG` | `latest` | Image tag. Also passed to the app as `GIT_HASH`. |
 | `GIT_HASH` | `unknown` | Build argument baked into the image as `GIT_HASH`. At runtime compose overrides it with `f0ckm_TAG`. |
 
-In Docker, only `config.json` is mounted into the container (read-only), at `/opt/f0ckm/config.json`. Edit `config.yaml` on the host, run `npm run config:gen`, then restart the container.
+In Docker, `config.yaml` is mounted read-only into the container at `/opt/f0ckm/config.yaml`. Edit it on the host. Restart the container for settings that are only read at startup. The admin config API can't save inside Docker because of the read-only mount.
 
 ## Site settings (admin panel)
 
