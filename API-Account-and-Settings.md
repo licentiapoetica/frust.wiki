@@ -50,11 +50,14 @@ Logs in with a username or email and a password, and creates a session.
   - `username` (string, required): login name (case-insensitive) or email address.
   - `password` (string, required).
   - `kmsi` (any, optional): "keep me signed in". If the field is present at all, the session is marked `kmsi=1`. Sessions without it are deleted once they have been unused for 7 days (cleanup runs on the next login by anyone).
+  - `cap-token` (string): a solved Cap captcha token. Only needed after repeated failures, see the captcha note below.
 - **Response**:
   - Success: `301` with `Location: /` and `Set-Cookie: session=<token>; ...`. The body is empty. Read the cookie from the redirect response itself.
-  - Failure, when the request has `X-Requested-With: XMLHttpRequest` or `Accept: application/json`: `200 {"success":false,"msg":"user doesn't exist or wrong password"}`. Other messages: `"Invalid username or password."` (missing field) and `"This account is not activated. Please check your email."`. Without those headers the HTML login page is rendered with the error.
+  - Failure, when the request has `X-Requested-With: XMLHttpRequest` or `Accept: application/json`: `200 {"success":false,"msg":"user doesn't exist or wrong password","captcha":false}`. `captcha: true` means the next attempt has to carry a `cap-token`. Other messages: `"Invalid username or password."` (missing field) and `"This account is not activated. Please check your email."`. Without those headers the HTML login page is rendered with the error.
   - Banned account (JSON mode): `200 {"success":false,"banned":true,"msg":"You are banned! reason: ... expire: ...","redirect":"/banned"}`. Otherwise a `302` to `/banned`.
-  - Rate limited: `429 {"success":false,"msg":"Too many attempts."}` (JSON mode) after 5 failed attempts from one IP within 10 hours.
+  - Captcha needed but missing or invalid: `200 {"success":false,"msg":"Too many failed logins, please complete the captcha.","captcha":true}` (or `"Captcha expired or invalid. Please try again."`). The password is not checked, and this doesn't count as a failed attempt.
+  - Rate limited: `429 {"success":false,"msg":"Too many attempts."}` (JSON mode). With the captcha (`cap.enabled`) this comes after 30 failed attempts from one IP within 10 hours, without it after 5.
+- **Captcha**: with `cap.enabled`, an IP with 5 failed logins within 10 hours has to solve a captcha on every further login until a login succeeds (which clears the counter). The challenge such an IP gets from `POST /api/cap/challenge` is harder than the normal one (`cap.hard_challenge_count` / `cap.hard_difficulty`), and only tokens from a hard challenge are accepted. Registration always needs a captcha; after 5 failed registrations or logins from the IP it needs the hard one too.
 - **Notes**: Every failure is delayed by 1 second. If the account has `force_password_change` set, the session can only call `PUT /api/v2/settings/password` and `/logout` until the password is changed. Everything else returns `403 {"success":false,"msg":"Password change required","force_password_change":true}`.
 
 ```sh
