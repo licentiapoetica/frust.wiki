@@ -1,0 +1,408 @@
+# Configuration
+
+f0ckm is configured through `config.yaml` in the repository root (copy it from `config_example.yaml`). The app itself reads `config.json`, which `scripts/generate-config.mjs` compiles from `config.yaml`. `npm start` and `npm run dev` run this step automatically; you can also run `npm run config:gen` (one-off), `npm run config:watch` (recompile on every save) or `npm run config:to-yaml` (convert an existing `config.json` back to YAML). The server watches `config.json` and merges changes into the running config, but many values are read only once at startup (port, database, chat clients, IP hash secret, most template flags), so **restart after changing the config**.
+
+Some settings live in the database instead and are changed in the admin panel. See [Site settings (admin panel)](#site-settings-admin-panel).
+
+> The admin panel also has a config editor (`/api/v2/admin/config`) that writes `config.json` and overwrites `config.yaml` (comments are lost). It is admin-only.
+
+## Contents
+
+- [main](#main)
+- [Feature flags (top level)](#feature-flags-top-level)
+- [anonymous_permissions](#anonymous_permissions)
+- [Content types and ratings](#content-types-and-ratings)
+- [websrv](#websrv)
+- [clients](#clients)
+- [sql](#sql)
+- [admins](#admins)
+- [mimes](#mimes)
+- [apis](#apis)
+- [smtp](#smtp)
+- [recaptcha](#recaptcha)
+- [Other keys not in the example config](#other-keys-not-in-the-example-config)
+- [Environment variables](#environment-variables)
+- [Site settings (admin panel)](#site-settings-admin-panel)
+
+"Code default" means the value the code falls back to when a key is missing. Rows marked *not in example config* are read by the code but missing from `config_example.yaml`.
+
+## main
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `main.url.full` | string | `https://example.com` | Public base URL without trailing slash. Used for absolute links (bot messages, notifications, activation and reset mails). If it starts with `https`, cookies get the `Secure` flag and HSTS is sent. |
+| `main.url.domain` | string | `example.com` | Bare host name. Used in page titles, OpenGraph URLs, the navbar brand (if `websrv.custom_navbar_brand_text` is empty), and as the WebAuthn RP ID unless `websrv.passkey_rp_id` is set. |
+| `main.url.regex` | string | `example\.com` | Regex fragment matching your domain. The chat bot uses it to recognise links to your own site and reply with item info. |
+| `main.url.base` | string | none | *Not in example config.* Base URL used to work out the site host for global chat background image URLs. Code default: `http://<main.url.domain>`. |
+| `main.onion` | string | `http://your-onion-address.onion` | Your .onion URL. When set (and `websrv.enable_tor_hs` is not `false`) clearnet responses carry an `Onion-Location` header. |
+| `main.socks` | string | `socks5://127.0.0.1:9050` | SOCKS5 proxy for outbound fetches: URL uploads via yt-dlp, the 4chan viewer, and metadata extraction. Empty means a direct connection. |
+| `main.mail` | string | `admin@example.com` | Contact address shown on the `/about` and `/privacy` pages. |
+| `main.maxfilesize` | integer (bytes) | `104857600` | Maximum upload size for normal users. Code default: 150 MiB in the web upload handler. |
+| `main.adminmultiplier` | number | `3.5` | Multiplier applied to `maxfilesize` (and to the comment attachment limit) for admins. |
+| `main.upload_limit` | integer | `300` | Maximum uploads per user in a rolling 12-hour window. Admins and moderators are exempt. Code default: `69`. |
+| `main.ignored` | list of strings | `[example.net, example.org]` | Not read anywhere in the current code. |
+| `main.invite_secret` | string | `YOUR_SECRET_HERE` | Secret mixed into invite tokens created through the Matrix `!invite` command. Also used as the IP hashing secret if neither `IP_HASH_SECRET` nor `main.ip_hash_secret` is set. Replace with a random value. |
+| `main.ip_hash_secret` | string | `""` | HMAC-SHA256 secret for hashing IPs. The `IP_HASH_SECRET` environment variable takes precedence and is the recommended place for it. If neither is set, `invite_secret` is used. Startup fails if no secret is available at all. |
+| `main.ip_hash_legacy_secrets` | list of strings | `[]` | Previous IP hash secrets. Only used to match bans hashed before a secret rotation, never to create new hashes. `invite_secret` is added automatically when a dedicated secret is set. |
+| `main.hide_comments_from_public` | boolean | `false` | If `true`, comments (and the comment-based xD score) are hidden from visitors who are not logged in. |
+| `main.guest_anonymize` | boolean | `false` | If `true`, visitors who are not logged in don't see usernames (taggers, favoriters and similar). |
+| `main.anon_anonymize` | boolean | `false` | Same as `guest_anonymize`, but for anonymous-access users. In practice this has no effect, because `anonymous_permissions.anonymize_users` always takes precedence (it has a built-in default of `false`). |
+| `main.timezone` | string | `UTC` | Sets the process `TZ` unless `TZ` is already set in the environment. |
+| `main.development` | boolean | `true` | Development mode. Forced to `false` when `NODE_ENV=production`, `CONTAINER=true`, or the DB host is `f0ckm-db` (Docker). When `true`: DB host defaults to `localhost`, port 5432 becomes 5454, `STORAGE_DIR` defaults to `f0ckm-data`, debug logging is on, and `127.0.0.1` is never IP-banned. Set it to `false` on any public instance. |
+| `main.comment_max_length` | integer | none | *Not in example config.* Maximum comment length in characters (enforced server side and passed to the client). Unset means no limit. |
+| `main.curl_impersonate` | boolean or string | none | *Not in example config.* Controls the browser-impersonating curl used by the 4chan viewer. `false` disables it. A string adds that directory to the search path. When unset, `curl_<browser><version>` binaries are looked up on `PATH` (the Docker image ships them). |
+| `main.secret` | string | none | *Not in example config.* HMAC secret that signs the admin "impersonate user" cookie. When unset, a random key is generated at each start, so active impersonations end on restart. Set it to keep them across restarts. |
+| `main.sitename` | string | none | *Not in example config.* Relying-party name shown by the browser when a passkey is registered. Code default: `f0ck.dev`. |
+| `main.trigger` | string | none | *Not in example config.* Command prefix for chat bot uploads and help. Code default: `!w`. |
+| `main.upload_channel_keyword` | string | none | *Not in example config.* For non-Matrix bot clients, plain links are only picked up in channels whose name contains this keyword (explicit trigger commands and forwards work anywhere). Code default: `w0bm`. |
+
+## Feature flags (top level)
+
+These keys sit at the top level of the file, not under `main` or `websrv`. Several also accept the same key under `websrv` (see [Other keys](#other-keys-not-in-the-example-config)).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `enable_pdf` | boolean | `false` | Allow PDF uploads. `application/pdf` must also be listed in `allowedMimes` and `mimes`, otherwise the upload is rejected earlier. |
+| `enable_nsfl` | boolean | `false` | Enable the NSFL rating. Uploads rated NSFL are rejected while this is off. At startup the code checks that the tag with id `nsfl_tag_id` is called `nsfl` and warns if not. |
+| `enable_comments` | boolean | `true` | `false` disables comments site-wide: comment routes are blocked and the comment UI is hidden. |
+| `enable_private_uploads` | boolean | `true` | Allow upload visibility other than public (1 = unlisted, 2 = private). When `false` every upload is public. |
+| `enable_expiring_uploads` | boolean | `true` | Allow uploads with an expiry time, after which they are deleted. |
+| `default_upload_visibility` | integer | `0` | Default visibility for new uploads: `0` public, `1` unlisted, `2` private. A user's own default setting takes precedence when `allow_user_upload_visibility` is on. |
+| `allow_user_upload_visibility` | boolean | `true` | Let users choose visibility per upload (form field or `X-Upload-Visibility` header) and set their own default. When `false`, `default_upload_visibility` is always used. |
+| `enable_item_slugs` | boolean | `true` | Address items by a random 11-character slug instead of the numeric ID. Missing slugs are backfilled at startup. |
+| `enable_anonymous_access` | boolean | `true` | Let visitors use the site through an anonymous identity (tied to a device fingerprint) without registering. What they may do is set by `anonymous_permissions`. When `false`, existing anonymous sessions are logged out. |
+| `onara` | boolean | `false` | Default for the per-user "Onara viewer" (opens items in a fullscreen modal instead of the item page). Users can always change it themselves. |
+
+## anonymous_permissions
+
+Permissions for anonymous-access users (see `enable_anonymous_access`). Any key you leave out falls back to its code default, which matches the example values.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `anonymous_permissions.upload` | boolean | `false` | Anonymous users may upload. |
+| `anonymous_permissions.comment` | boolean | `true` | May write comments. |
+| `anonymous_permissions.comment_attachments` | boolean | `false` | May attach files to comments. |
+| `anonymous_permissions.comment_vote` | boolean | `true` | May vote on comments. |
+| `anonymous_permissions.poll_vote` | boolean | `true` | May vote in comment polls. |
+| `anonymous_permissions.tag` | boolean | `true` | May add tags. |
+| `anonymous_permissions.tag_vote` | boolean | `true` | May vote on tags. |
+| `anonymous_permissions.favorite` | boolean | `true` | May favorite items. |
+| `anonymous_permissions.rate_item` | boolean | `false` | May change an item's rating (SFW/NSFW/NSFL). |
+| `anonymous_permissions.filter` | boolean | `true` | May switch content modes and mime filters. When `false` they are locked to SFW. |
+| `anonymous_permissions.exclude_tags` | boolean | `true` | May exclude tags from their feed. If unset, this follows `filter`. |
+| `anonymous_permissions.chan` | boolean | `false` | May use the 4chan viewer/rehost. Admins and members of the `4chan` group always can. |
+| `anonymous_permissions.anonymize_users` | boolean | `false` | Hide usernames from anonymous users (like `main.guest_anonymize` for guests). |
+| `anonymous_permissions.allowed_modes` | list | `[sfw, nsfw, untagged, all, nsfl]` | Content modes anonymous users may switch to. Removing `nsfw`/`nsfl` also filters those ratings out of their feeds. |
+| `anonymous_permissions.allowed_mimes` | list | `[image, video, audio, flash, pdf]` | Media categories anonymous users may filter by. |
+
+## Content types and ratings
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `allowedModes` | list of strings | `[sfw, nsfw, untagged, all, nsfl]` | Content modes, indexed by mode number (0 = sfw, 1 = nsfw, 2 = untagged, 3 = all, 4 = nsfl). A request to switch to a mode whose index has no entry is ignored. Keep the order. |
+| `allowedMimes` | list of strings | `[audio, image, video, application/x-shockwave-flash, ...]` | Upload allow-list. An entry without `/` (e.g. `image`) allows every `image/*` type in `mimes`, and an entry with `/` allows that exact type. Also the default for `websrv.chat_upload_mimes`. The guest scroller uses the `video`/`image`/`audio` entries. |
+| `nsfl_tag_id` | integer | `4` | Tag ID of the NSFL rating tag (the seed script creates `nsfl` as tag 4). Code default: `3`. |
+| `nsfp` | list of integers | `[2, 3, 4]` | "Not safe for public" tag IDs. Items with these tags are hidden from visitors who are not logged in and from anonymous users. Rating tags (2 = NSFW, `nsfl_tag_id`) are exempted where `public_nsfw` or `anonymous_permissions.allowed_modes` permit them. Can be overridden in the admin panel (`nsfp` site setting). |
+
+## websrv
+
+### Server, language, appearance
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `websrv.port` | string or integer | `"1337"` | HTTP listen port. The Docker setup expects 1337. |
+| `websrv.language` | string | `en` | Default UI language: `en`, `de`, `nl` or `zange`. Code default: `en`. |
+| `websrv.allow_language_change` | boolean | `true` | Let users choose their own language in settings. |
+| `websrv.cache` | boolean | `false` | Only toggled by an admin bot command (`cache`). Nothing else reads it, so it has no effect. |
+| `websrv.eps` | integer | `155` | Items per page in feeds (entries per site). Required: there is no fallback for the main feed. |
+| `websrv.default_thumb_size` | string | `m` | Default thumbnail size in the grid: `s`, `m`, `l` or `xl`. Code default: `m`. |
+| `websrv.background` | boolean | `true` | Default for the per-user animated background. Code default: `true`. |
+| `websrv.description` | string | `Example Description` | Default meta description of pages. Code default: `The webs dumpster`. |
+| `websrv.themes` | list of strings | `[amoled]` | Themes users can pick from. The first entry is the fallback for unknown theme names. |
+| `websrv.theme` | string | `amoled` | Default theme. Code default: `f0ck`. |
+| `websrv.default_font` | string | `""` | File name of a font in the fonts directory (`/s/fonts/`) used as the default font. Empty means the theme font. |
+| `websrv.default_layout` | string | `legacy` | Default item page layout: `legacy` or `modern`. Any value other than `legacy` means modern. Code default: `modern`. |
+| `websrv.custom_favicon` | string | `/s/img/favicon.gif` | Favicon URL. Empty means `/s/img/favicon.gif`. |
+| `websrv.custom_brand_image` | string or list | `[]` | Navbar logo image URL(s). Only the initial value: once a brand image is set in the admin panel (`brand_image_url` site setting), that takes precedence. |
+| `websrv.custom_navbar_brand_text` | string | `""` | Text in the navbar brand. Empty means `main.url.domain`. |
+| `websrv.show_koepfe` | boolean | `false` | Show the "Köpfe" overlay (a random image from a list). Users can hide it individually. |
+| `websrv.koepfe` | list of strings | `[]` | Image URLs for the Köpfe overlay. Only used when the `koepfe` storage directory has no images. |
+| `websrv.hide_sidebar_default` | boolean | `true` | Right sidebar is collapsed by default until the user toggles it. Code default: `false`. |
+| `websrv.phrases` | list of strings | `[Hello World]` | Random phrase shown on item pages and the tags page. Required: an empty or missing list breaks those pages. |
+| `websrv.show_content_warning` | boolean | `true` | Show a content warning modal to visitors. |
+| `websrv.show_mime_picker` | boolean | `true` | Show the media type picker in the filter/excluded-tags dialog. |
+| `websrv.enable_item_title` | boolean | `true` | Enable item titles (upload form field and display). |
+| `websrv.enable_xd_score` | boolean | `false` | Show the "xD score" badge (computed from comments) on items and an xD top list on the ranking page. |
+| `websrv.enable_dynamic_thumbs` | boolean | `false` | In the main feed, show items with 5 or more favorites plus comments as larger thumbnails. |
+| `websrv.enable_autoplay` | boolean | `false` | Default autoplay setting for new users and guests. `false` gives new accounts autoplay disabled. Code default: `true`. |
+| `websrv.enable_swiping` | boolean | `true` | Default swipe-navigation setting for new users and guests. |
+| `websrv.user_alternative_infobox` | boolean | `false` | Default for the per-user "alternative infobox" item layout. Code default: `true`. |
+| `websrv.user_alternative_steuerung` | boolean | `false` | Default for the per-user "alternative controls" (Steuerung) item layout. Code default: `true`. |
+| `websrv.paths.images` | string | `/b` | URL prefix of original files in generated links. This changes links only, not where files are served from. |
+| `websrv.paths.thumbnails` | string | `/t` | URL prefix of thumbnails in generated links. |
+| `websrv.paths.coverarts` | string | `/ca` | URL prefix of audio cover art in generated links. |
+| `websrv.paths.emojis` | string | `/emojis` | Not read by the current code. |
+| `websrv.paths.memes` | string | `/memes` | Not read by the current code. |
+
+### Privacy, IP logging and retention
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `websrv.log_user_ips` | boolean | `false` | Store user IPs (sessions, uploads, comments, reports, ...). When `false`, no IPs are persisted. |
+| `websrv.hash_user_ips` | boolean | `true` | When IPs are stored, store HMAC-SHA256 hashes instead of raw addresses (see `main.ip_hash_secret`). Code default: `false`. |
+| `websrv.anon_hw_fingerprint` | boolean | `true` | Compute and store a device fingerprint for anonymous users (used to enforce bans). `false` stops collection and purges stored fingerprints on every retention run. Shown on `/privacy`. |
+| `websrv.retention_ip_days` | integer | `30` | Days before stored IPs are deleted (`user_ips` rows) or nulled (other tables). `0` keeps them forever. The retention job runs hourly. |
+| `websrv.retention_activity_log_days` | integer | `90` | Days before anonymous activity log entries are deleted. `0` = forever. |
+| `websrv.retention_login_attempts_days` | integer | `30` | Days before login attempt records are deleted. `0` = forever. |
+| `websrv.retention_sessions_days` | integer | `365` | Sessions unused this long are deleted (logged out). `0` = forever. |
+| `websrv.retention_fingerprint_days` | integer | `365` | Device fingerprints of anonymous identities inactive this long are cleared. `0` = forever. Active bans are never touched. |
+
+### Registration, accounts and access
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `websrv.open_registration` | boolean | `true` | Whether registration is open. **Only used when `open_registration_web_toggle` is `false`.** Otherwise the admin panel toggle (`registration_open` site setting) decides. With registration closed, an invite token is required. |
+| `websrv.open_registration_web_toggle` | boolean | `false` | When not `false`, admins open and close registration in the admin panel and `open_registration` is ignored. Code default: `true`. |
+| `websrv.open_registration_require_mail_andor_token` | boolean | `false` | With open registration, require a valid email (account activated by mail link) or an invite token. When `false`, username and password are enough and the account is active immediately. |
+| `websrv.private_society` | boolean | `false` | Require login for the whole site. Visitors who are not logged in get a fake error "gate" page, and AJAX requests get a 502. Login, registration and static assets stay reachable. |
+| `websrv.private_society_gate` | string | `cloudflare` | Gate page style: `cloudflare` (fake Cloudflare error page), `custom` (render `private_society_gate_template`), anything else means a plain nginx "502 Bad Gateway" page. |
+| `websrv.private_society_gate_location` | string | `Frankfurt` | Location text shown in the fake Cloudflare gate page. |
+| `websrv.private_society_gate_template` | string | `_gate_template` | View name in `views/` (without `.html`) used when the gate is `custom`. |
+| `websrv.protect_files` | boolean | `false` | Require a session cookie for direct file URLs. Without one, the request gets 401 (or the gate page under `private_society`). |
+| `websrv.public_nsfw` | boolean | `false` | Let visitors who are not logged in see NSFW items. |
+| `websrv.public_untagged` | boolean | `false` | Let visitors who are not logged in see unrated (untagged) items. |
+| `websrv.enable_tor_hs` | boolean | `true` | When `false`, requests arriving via a .onion host get 503. When `true` and `main.onion` is set, the `Onion-Location` header is sent. |
+| `websrv.inactivity_ban_days` | integer | `60` | Permanently ban regular accounts (not admins or moderators) that have not been seen for this many days, and end their sessions. Checked every 6 hours. `0` or unset disables it. |
+| `websrv.enable_user_api_keys` | boolean | `true` | Let users create personal API keys (`X-API-Key` uploads). |
+| `websrv.enable_user_invites` | boolean | `true` | Let eligible users create invite tokens. |
+| `websrv.user_invite_slots` | integer | `2` | Invite tokens per user. A slot frees up 30 days after its token is used. Code default: `2`. |
+| `websrv.invite_criteria.uploads` | integer | `10` | Minimum uploads before a user may invite. Code default: `150`. |
+| `websrv.invite_criteria.age_days` | integer | `10` | Minimum account age in days. Code default: `30`. |
+| `websrv.invite_criteria.comments` | integer | `10` | Minimum comments. Code default: `66`. |
+| `websrv.invite_criteria.tags` | integer | `10` | Minimum tags added. Code default: `200`. |
+| `websrv.enable_data_export` | boolean | `true` | Let registered users export their data from settings. |
+| `websrv.enable_profile_description` | boolean | `true` | Let users set a profile description. |
+| `websrv.user_banner_enabled` | boolean | `true` | Let users upload a profile banner. |
+| `websrv.comment_banner_enabled` | boolean | `true` | Show user banners on comments (requires `user_banner_enabled`). |
+| `websrv.comment_banner_max_height` | integer (px) | `300` | Maximum height of banners on comments. |
+
+### Uploads
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `websrv.web_url_upload` | boolean | `true` | Allow uploads from a URL (downloaded server side). Code default: off. |
+| `websrv.enable_youtube_upload` | boolean | `true` | A YouTube URL upload creates an embedded YouTube item instead of downloading the video. |
+| `websrv.web_meta_extraction` | boolean | `true` | Enable the metadata (title, location and similar) fetch/extraction API for URLs and items. Code default: off. |
+| `websrv.bypass_duplicate_check` | boolean | `true` | Skip the duplicate checks (checksum and perceptual hash) on upload and store duplicates with a modified checksum. Code default: `false`. |
+| `websrv.shitpost_mode` | boolean | `false` | Treat every non-album upload as a "shitpost" (uploads without the normal rating/tag requirements). Users can also flag single uploads. |
+| `websrv.shitpost_require_rating` | boolean | `false` | Shitposts still need a rating (except admin API uploads). |
+| `websrv.shitpost_min_tags` | integer | `0` | Minimum tags on a shitpost. |
+| `websrv.enable_swf` | boolean | `false` | Show Flash (SWF) items through Ruffle and include them in the scroller. Uploads additionally need the Flash mime types in `allowedMimes`. |
+| `websrv.swf_thumb` | string | `/s/img/swf.png` | Thumbnail image for SWF items. Paths starting with `/` are relative to `public/`. |
+| `websrv.enable_archive` | boolean | `true` | Allow archive uploads (any `application/*` type in `mimes` other than swf and pdf). `false` rejects them. |
+| `websrv.archive_thumb` | string | `/s/img/archive.webp` | Thumbnail image for archive items. |
+| `websrv.enable_cleanup` | boolean | `false` | Make the admin cleanup tool (`/admin/cleanup`, purges items uploaded in a date range) available. `false` disables it entirely. Otherwise it is switched on in the admin panel, and this value is the default until that is done. |
+| `websrv.cleanup_timeframe_days` | integer | `30` | Not read by the current code. |
+| `websrv.ban_video` | string | `""` | Not read by the current code. |
+
+### Comments
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `websrv.allowed_comment_images` | list of strings | `[i.imgur.com, tenor.com, giphy.com]` | Hosts whose images may be embedded in comments. Also allowed (with the site host) as global chat backgrounds. |
+| `websrv.embed_youtube_in_comments` | boolean | `true` | Default for the per-user setting that embeds YouTube links in comments. |
+| `websrv.allow_fileupload_comments` | boolean | `true` | Allow file attachments in comments. |
+| `websrv.fileupload_comments_multifile` | boolean | `true` | Allow more than one attachment per comment. |
+| `websrv.fileupload_comments_size` | integer (bytes) | `104857600` | Maximum size per comment attachment (multiplied by `main.adminmultiplier` for admins). Code default: 10 MiB. |
+| `websrv.fileupload_comments_max` | integer | `5` | Maximum attachments per comment. Only enforced in the browser. |
+| `websrv.fileupload_comments_mode` | string | `attachment` | Passed to the browser, but no client code reads it. Purpose unclear. |
+| `websrv.fileupload_comments_mimes` | list of strings | `[image, video, audio]` | Allowed attachment categories, same format as `allowedMimes`. |
+| `websrv.allow_comment_deletion` | boolean | `false` | Let users delete their own comments. |
+| `websrv.enable_comment_polls` | boolean | `false` | Enable polls in comments. |
+| `websrv.default_comment_display_mode` | integer | `1` | Default comment display: `0` tree, `1` linear. Code default: `0`. |
+| `websrv.expose_repost_links_to_guests` | boolean | `false` | Show the repost information row to visitors who are not logged in. |
+
+### Features
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `websrv.enable_global_chat` | boolean | `true` | Enable the site-wide chat. Code default: off. |
+| `websrv.enable_danmaku` | boolean | `true` | Enable danmaku (comments scrolling over media). |
+| `websrv.private_messages` | boolean | `true` | Enable direct messages (end-to-end encrypted in the browser). |
+| `websrv.dm_attachments` | boolean | `true` | Allow file attachments in DMs. Requires `private_messages`. |
+| `websrv.dm_unencrypted` | boolean | `false` | Allow sending DMs and attachments without end-to-end encryption (e.g. to users who have no key yet). |
+| `websrv.dm_attachment_expiry_days` | integer | `90` | Days until DM attachments expire. Code default: `90`. |
+| `websrv.chat_uploads` | boolean | `true` | Enable temporary file hosting for external chat clients (`/api/chat/upload`, files served under `/cu/`). Keys are managed with `node scripts/chat-upload-key.mjs create/list/revoke`. |
+| `websrv.chat_upload_max_bytes` | integer (bytes) | `104857600` | Maximum chat upload size. Code default: 100 MiB. |
+| `websrv.chat_upload_expiry_days` | integer | `30` | Default lifetime of chat uploads. |
+| `websrv.chat_upload_max_expiry_days` | integer | `30` | Maximum lifetime a client may request (`X-Upload-Expiry`). |
+| `websrv.chat_upload_rate_per_minute` | integer | `30` | Upload rate limit per key per minute. |
+| `websrv.chat_link_previews` | boolean | `true` | Server-side link previews for chat clients (`/api/chat/preview`), so posters can't learn participants' IPs. Requires `chat_uploads` and a chat upload key. |
+| `websrv.chat_upload_mimes` | list of strings | commented out | Allowed chat upload types, same format as `allowedMimes`. Defaults to `allowedMimes`. |
+| `websrv.halls_enabled` | boolean | `true` | Enable halls (`/halls`, `/h/<hall>` collections). |
+| `websrv.userhalls_enabled` | boolean | `true` | Enable user-created halls. |
+| `websrv.enable_userhall_image_upload` | boolean | `true` | Allow cover image uploads for user halls. |
+| `websrv.square_clicker_enabled` | boolean | `true` | Square Clicker rhythm game on audio/video items (hotkey `o`, accepts `.osz` beatmap uploads). |
+| `websrv.enable_oc` | boolean | `true` | Let item managers mark items as OC (original content). |
+| `websrv.abyss_enabled` | boolean | `true` | Enable `/abyss`, the endless vertical scroller. |
+| `websrv.meme_creator` | boolean | `true` | Enable the meme creator. Code default: off. |
+
+## clients
+
+A list of chat bot connections, handled by the `cuffeo` library. Only entries with `enabled: true` are started, and an enabled entry with an unsupported `type` stops startup. Supported types: `tg`, `matrix`, `irc`, `slack`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `clients[].type` | string | `tg` / `matrix` / `irc` | Client type. |
+| `clients[].enabled` | boolean | `false` | Start this client. The `tg` and `matrix` flags also show the account-linking options in the UI. |
+| `clients[type=tg].token` | string | `""` | Telegram bot token. Also used for importing Telegram sticker packs. |
+| `clients[type=tg].pollrate` | integer (ms) | `1001` | Interval for polling Telegram updates. Code default: 1000. |
+| `clients[type=matrix].baseUrl` | string | `https://matrix.org` | Homeserver URL. |
+| `clients[type=matrix].token` | string | `""` | Access token of the bot account. |
+| `clients[type=matrix].userId` | string | `"@user:matrix.org"` | Matrix ID of the bot account. |
+| `clients[type=matrix].channels` | list of strings | `[]` | Rooms to join on start. |
+| `clients[type=matrix].upload_channel_id` | string | `""` | If set, Matrix uploads are only accepted in this room. |
+| `clients[type=matrix].notification_channel_id` | string | `""` | Room that gets a message for new public uploads. |
+| `clients[type=irc].network` | string | `example` | Network name (label). |
+| `clients[type=irc].host` | string | `irc.example.net` | IRC server. |
+| `clients[type=irc].port` | integer | `6697` | Port. |
+| `clients[type=irc].ssl` | boolean | `true` | Connect with TLS. |
+| `clients[type=irc].selfSigned` | boolean | `true` | Accept self-signed/invalid TLS certificates. |
+| `clients[type=irc].sasl` | boolean | `false` | Authenticate with SASL PLAIN (username + password). Otherwise a non-empty password is sent as `PASS`. |
+| `clients[type=irc].nickname` | string | `bot` | Nick. |
+| `clients[type=irc].username` | string | `bot` | Username (also the SASL account). |
+| `clients[type=irc].password` | string | `""` | Password. |
+| `clients[type=irc].realname` | string | `bot` | Real name. |
+| `clients[type=irc].channels` | list of strings | `["#example"]` | Channels to join. |
+| `clients[type=discord].webhook_url` | string | none | *Not in example config.* Discord webhook that gets a message for new public uploads. Add an entry `{type: discord, enabled: false, webhook_url: ...}`. Keep `enabled: false`, because cuffeo has no Discord client. |
+
+## sql
+
+The `sql` object is passed straight to the [postgres.js](https://github.com/porsager/postgres) client. Host, port, user, password and database can be overridden by environment variables (see below).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `sql.host` | string | `localhost` | PostgreSQL host. In Docker this is `f0ckm-db` (set via `DB_HOST`). |
+| `sql.port` | integer | `5432` | Port. In development mode, 5432 becomes 5454 (the port the compose DB is published on). |
+| `sql.user` | string | `f0ckm` | User. |
+| `sql.password` | string | `f0ckm` | Password. Change it for any real deployment. |
+| `sql.database` | string | `f0ckm` | Database name. |
+| `sql.multipleStatements` | boolean | `true` | Not a postgres.js option. Appears to be ignored. |
+| `sql.max` | integer | `50` | Maximum connections in the pool. |
+
+## admins
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `admins` | list of objects | `[{}]` | Chat bot privileges. Each entry is `{prefix, level}`. A bot user whose prefix (e.g. IRC `nick!user@host`) matches gets `level`. Some bot commands need level > 10 (moderator) or > 50 (admin; admins also get `adminmultiplier` on bot uploads). Website admins are managed in the database, not here. |
+
+## mimes
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `mimes` | map mime → extension | see example | Every MIME type f0ckm knows, with the file extension used to store it. Uploads must match an entry here *and* `allowedMimes`. Any `application/*` entry other than swf/pdf is treated as an archive. The browser's file picker `accept` list is built from this map. |
+
+## apis
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `apis` | object | `{}` | Endpoints for an external NSFW classifier (`apis.nsfw1` and `apis.nsfw2`, each `{url, headers}`). The module that uses them is imported but never called, so this has no effect at the moment. |
+
+## smtp
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `smtp.enabled` | boolean | `false` | Enables sending password reset mails. Activation mails are sent whenever `smtp.host` is set, regardless of this flag. Without SMTP, links are only logged to the console. |
+| `smtp.host` | string | `smtp.example.com` | SMTP server. |
+| `smtp.port` | integer | `465` | Port. |
+| `smtp.secure` | boolean | `true` | Connect with implicit TLS. `false` uses a plain TCP connection. |
+| `smtp.user` | string | `smtp_user` | Login user (placeholder). |
+| `smtp.password` | string | `smtp_password` | Login password (placeholder). |
+| `smtp.from` | string | `admin@example.com` | Sender address. |
+| `smtp.mail_reset_password` | boolean | `false` | Show "forgot password" in the UI. Requires `smtp.enabled`. |
+
+## recaptcha
+
+reCAPTCHA v2. It is skipped for requests via .onion (and for reports from localhost).
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `recaptcha.enabled` | boolean | `false` | Require reCAPTCHA on registration and reports. |
+| `recaptcha.site_key` | string | `YOUR_RECAPTCHA_V2_SITE_KEY` | Site key (placeholder). |
+| `recaptcha.secret_key` | string | `YOUR_RECAPTCHA_V2_SECRET_KEY` | Secret key (placeholder). |
+
+## Other keys not in the example config
+
+Keys under `main` and `clients` that are missing from the example are listed in those sections above. The rest are listed here.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `websrv.passkey_rp_id` | string | `main.url.domain` | WebAuthn relying-party ID for passkeys. |
+| `websrv.passkey_extra_origins` | list of strings | none | Additional origins accepted for passkey ceremonies (besides `https://<rpId>` and localhost). |
+| `websrv.max_album_items` | integer | `100` | Maximum files in one album upload. `websrv.max_album_images` is an alias. |
+| `websrv.domain` | string | none | Used as the suffix of the item `title` field and in the Telegram channel display of item data. The HTML `<title>` uses `main.url.domain` instead. |
+| `websrv.debug` | boolean | `false` | Extra logging for metadata extraction and reverse geocoding. |
+| `websrv.api`, `websrv.lul` | any | none | Passed to templates, but no template uses them. |
+| `audio_tuner` | object | none | Server-wide default tuning for the audio visualizer/background, merged over the built-in defaults. A user's saved tuning takes precedence. Aliases: `audio_visualizer`, `websrv.audio_tuner`. |
+| `enable_swf` (top level) | boolean | none | Only passed to the settings page. `websrv.enable_swf` is the real switch. |
+| `test_ban_localhost` | boolean | `false` | In development mode, apply IP bans to `127.0.0.1` as well (for testing). |
+| `tagger.endpoint`, `tagger.btoa` | string | none | Only referenced in commented-out bot code. No effect. |
+| Aliases | | | `websrv.enable_anonymous_access`, `anonymous_access` and `websrv.anonymous_access` work like `enable_anonymous_access`. `websrv.anonymous_permissions` is used if top-level `anonymous_permissions` is missing. `websrv.enable_item_slugs`, `websrv.enable_expiring_uploads` and `websrv.allow_user_upload_visibility` disable the feature when `false`. `websrv.default_upload_visibility` is used when the top-level key isn't a number. `websrv.onara` is used if `onara` is missing. `guest_anonymize` (top level) is used if `main.guest_anonymize` is missing. `main.anonymous_anonymize`, `anon_anonymize` and `anonymous_anonymize` work like `main.anon_anonymize`. |
+
+## Environment variables
+
+The app does not load `.env` itself. Docker Compose reads it. For a bare-metal install, export the variables in your shell or service unit.
+
+### Read by the app
+
+| Variable | Default | Description |
+|---|---|---|
+| `DB_HOST` / `POSTGRES_HOST` / `PGHOST` | `sql.host` | Database host (first one set wins). |
+| `DB_PORT` / `POSTGRES_PORT` / `PGPORT` | `sql.port` | Database port. |
+| `DB_USER` / `POSTGRES_USER` / `PGUSER` | `sql.user` | Database user. |
+| `DB_PASS` / `POSTGRES_PASSWORD` / `PGPASSWORD` | `sql.password` | Database password. |
+| `DB_NAME` / `POSTGRES_DB` / `PGDATABASE` | `sql.database` | Database name. |
+| `STORAGE_DIR` | none (`f0ckm-data` in development) | Base directory for uploaded data (`b`, `t`, `ca`, `a`, `c`, `e`, `cu`, `memes`, `pending`, `deleted`, `tmp`, `logs`, `import`, and `emojis`/`koepfe`/`fonts` if they exist there). If unset, the directories under the repository's `public/` are used. |
+| `IP_HASH_SECRET` | none | Secret for IP hashing. Overrides `main.ip_hash_secret`/`main.invite_secret`. Generate one with `openssl rand -hex 32`. |
+| `NODE_ENV` | none | `production` forces `main.development` off and suppresses all `console.log` output except `[BOOT]` lines. |
+| `CONTAINER` | none | `true` forces `main.development` off. |
+| `TZ` | `main.timezone` | Process time zone. If set, `main.timezone` is ignored. |
+| `GIT_HASH` | `unknown` | Version string shown in the UI. If `unknown`, the app tries `git rev-parse`. |
+| `DM_ATTACHMENT_DIR` | `<storage>/e` | Directory for DM attachments. |
+| `PATH` | system | Searched for `curl_<browser><version>` impersonation binaries (see `main.curl_impersonate`). |
+
+### Docker Compose / `.env`
+
+| Variable | Default | Description |
+|---|---|---|
+| `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` | `f0ckm` | Passed to the app as `DB_USER`/`DB_NAME`/`DB_PASS`. The shipped `f0ckm-db` service sets its own `POSTGRES_*` to `f0ckm` directly, so if you change these, change the DB service as well. |
+| `IP_HASH_SECRET` | empty | Passed through to the app (see above). |
+| `COMPOSE_PROFILES` | unset | Optional services: `tor` (Tor hidden service, data in `f0ckm-data/tor`), `f0ckm-nginx` (nginx-proxy + Let's Encrypt companion), or both comma-separated. |
+| `VIRTUAL_HOST` | `localhost` | Host name nginx-proxy routes to the app (`VIRTUAL_PORT` is fixed to 1337). |
+| `LETSENCRYPT_HOST` | empty | Host name to request a certificate for (acme-companion). |
+| `LETSENCRYPT_EMAIL` | empty | Contact email for Let's Encrypt. |
+| `UID`, `GID` | `1000` | User/group the app container runs as. Should own `f0ckm-data/`. |
+| `f0ckm_IMAGE` | `f0ckm` | Image name of the app container. |
+| `f0ckm_TAG` | `latest` | Image tag. Also passed to the app as `GIT_HASH`. |
+| `GIT_HASH` | `unknown` | Build argument baked into the image as `GIT_HASH`. At runtime compose overrides it with `f0ckm_TAG`. |
+
+In Docker, only `config.json` is mounted into the container (read-only), at `/opt/f0ckm/config.json`. Edit `config.yaml` on the host, run `npm run config:gen`, then restart the container.
+
+## Site settings (admin panel)
+
+These values are stored in the `site_settings` database table, loaded at startup, and changed in the admin/moderator panel. `npm run seed` writes the seed values.
+
+| Key | Seed value | Default if missing | Description |
+|---|---|---|---|
+| `motd` | `Hello World!` | none | Message of the day. Edited in the mod panel and pushed live to clients. |
+| `manual_approval` | `true` | `true` | New uploads go to the pending queue for moderator approval. |
+| `min_tags` | `3` | `3` | Minimum tags required on a normal upload (web and bot). |
+| `trusted_uploads` | `3` | `0` | Users with fewer than this many uploads always go through manual approval, even when `manual_approval` is off. Admins and moderators are exempt. `0` disables this. |
+| `registration_open` | `true` | `false` | Admin toggle for open registration. Only used when `websrv.open_registration_web_toggle` is not `false`. |
+| `about_text`, `rules_text`, `terms_text` | empty | empty | Content of `/about`, `/rules` and `/terms`. |
+| `brand_image_url` | none | `websrv.custom_brand_image` | Navbar logo. Overrides the config value. |
+| `nsfp` | none | config `nsfp` | JSON array of "not safe for public" tag IDs. Overrides the config value. |
+| `enable_cleanup` | none | `websrv.enable_cleanup` | Cleanup tool on/off (only if the config doesn't set `enable_cleanup: false`). |
+| `cleanup_start_date`, `cleanup_end_date` | none | empty | Date range for the cleanup tool. |
+| `cleanup_include_engaged` | none | `false` | Whether cleanup also purges items with engagement. |
+| `disk_size` | none | none | Internal cache of total storage size for the ranking page. Not a setting. |
