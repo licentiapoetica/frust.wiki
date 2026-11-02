@@ -18,6 +18,7 @@ The bots run inside the f0ckm server process (`server/src/bot/`). There is no se
   - [Discord (webhook only)](#discord-webhook-only)
 - [Uploading from chat](#uploading-from-chat)
   - [When an upload is triggered](#when-an-upload-is-triggered)
+  - [Required rating and tags](#required-rating-and-tags)
   - [The `!w` command](#the-w-command)
   - [What happens during an upload](#what-happens-during-an-upload)
   - [Bot replies](#bot-replies)
@@ -265,42 +266,58 @@ Whether it actually uploads depends on the network:
 
 | Network | Uploads | Rating and tags | Account link |
 |---|---|---|---|
-| IRC | Every link posted in a channel whose name contains `main.upload_channel_keyword` (default `w0bm`, case-insensitive). Anywhere else, only with `!w <link>`. | Not supported. Items arrive untagged. | Not used. The item is stored under the IRC nick. |
-| Slack | Same as IRC. | Not supported. | Not used. Stored under the Slack real name. |
-| Telegram | Only with `!w`: in the message text, in a file's caption, or as a reply to a message with a file or links. Also **any forwarded message** with links or a file, and the remaining files of an album started with `!w`. | Required with `!w`: `-sfw` or `-nsfw` and at least `min_tags` tags. Forwarded messages and the rest of an album are uploaded without tags. | Required for `!w`. Forwarded messages from unlinked users are uploaded under their Telegram username. |
-| Matrix | Only with `!w`: with links in the same message, or as a reply to a message with a file or links. Only in `upload_channel_id` if that is set. | Required: `-sfw` or `-nsfw` and at least `min_tags` tags. | Required. |
+| IRC | Every link posted in a channel whose name contains `main.upload_channel_keyword` (default `w0bm`, case-insensitive). Anywhere else, only with `!w <link>`. | Same rules as a web upload (see [Required rating and tags](#required-rating-and-tags)). Tags only after `-t`. | Not used. The item is stored under the IRC nick. |
+| Slack | Every link in a channel whose name contains `main.upload_channel_keyword`. Anywhere else, only with `!w <link>`. | Not supported. Items arrive untagged. | Not used. Stored under the Slack real name. |
+| Telegram | Only with `!w`: in the message text, in a file's caption, or as a reply to a message with a file or links. Also **any forwarded message** with links or a file, and the remaining files of an album started with `!w`. | With `!w`: same rules as a web upload. Forwarded messages and the rest of an album are uploaded without tags. | Required for `!w`. Forwarded messages from unlinked users are uploaded under their Telegram username. |
+| Matrix | Only with `!w`: with links in the same message, or as a reply to a message with a file or links. Only in `upload_channel_id` if that is set. | Same rules as a web upload. | Required. |
 
 More rules for Matrix replies: outside the upload room (that is, when `upload_channel_id` is empty), you can only `!w` your own messages. Users with a level above 10 can `!w` anyone's message. In the upload room anyone may `!w` any message.
 
 `main.upload_channel_keyword` has no effect on Telegram and Matrix.
 
-### The `!w` command
+### Required rating and tags
 
-On Telegram and Matrix:
+Chat uploads on IRC, Telegram and Matrix follow the same rules as an upload on the website:
+
+| Site config | Rating (`-sfw` / `-nsfw` / `-nsfl`) | Tags |
+|---|---|---|
+| Normal | required | at least `min_tags` (admin setting) |
+| `websrv.shitpost_mode: true` | required only with `websrv.shitpost_require_rating: true` | at least `websrv.shitpost_min_tags` |
+
+- The rules are read for every message, so changes in the admin panel or `config.yaml` apply at once.
+- On IRC they apply to every upload, including links in upload channels. With no requirement left (shitpost mode, no rating or tag minimum), a plain link uploads as before.
+- They don't apply to Slack uploads or to Telegram forwards and the rest of an album, which arrive untagged.
+- `sfw`, `nsfw` and `nsfl` written as tags don't count as tags. The rating comes only from the flag.
+- `!help` shows the current requirements.
+
+### The `!w` command
 
 ```
 !w -sfw -t tag one, tag two, tag three
 !w https://example.com/video.mp4 -nsfw -t cats, funny, loop
+https://example.com/video.mp4 -sfw -t cats, loop        (IRC upload channel)
 ```
 
-- Exactly one of `-sfw` or `-nsfw`.
+- At most one rating: `-sfw`, `-nsfw`, or `-nsfl` when `enable_nsfl` is on. The rating tag is `sfw` (ID 1), `nsfw` (ID 2), or the tag `nsfl_tag_id` points to (default 3), like on the website.
 - Tags go after `-t`, separated by commas. Spaces inside a tag are kept (`tag one` is one tag). Duplicates are dropped.
-- Without `-t`, everything that is left after removing links, the trigger and the rating flag is read as the comma-separated tag list.
-- At least `min_tags` tags (admin setting, default 3).
-- New tags are created. All tags, including the `sfw`/`nsfw` rating tag, are assigned in the name of the linked website user.
+- Telegram and Matrix: without `-t`, everything left after removing links, the trigger and the rating flag is read as the comma-separated tag list.
+- IRC: tags are only read after `-t`, so the rest of a chat line never becomes tags.
+- New tags are created. All tags, including the rating tag, are assigned in the name of the linked website user. IRC users have no website account, so their tags are assigned as user ID 1.
+- On IRC, add `!i` to a message to share a link in an upload channel without uploading it or getting a usage answer.
 
-Errors the bot answers with:
+Errors the bot answers with (the usage part shows the current requirements):
 
 | Message | Cause |
 |---|---|
-| `!w -sfw/-nsfw -t tag1,tag2,tag3 (at least N tags required)` | `!w` with neither a rating nor `-t`. Works as a usage hint. |
-| `pick one: -sfw or -nsfw, not both` | Both flags given. |
-| `missing rating: !w -sfw/-nsfw -t tag1,tag2,tag3` | Tags but no rating. |
+| `!w -sfw/-nsfw -t tag1, tag2 (rating and at least 3 tags required)` | Neither a rating nor tags given, but something is required. Works as a usage hint. On IRC it includes `<url>`; with NSFL on it lists `-sfw/-nsfw/-nsfl`. |
+| `pick one: -sfw or -nsfw, not both` | More than one rating flag. With NSFL on: `pick one: -sfw, -nsfw or -nsfl`. |
+| `NSFL mode is currently disabled` | `-nsfl` while `enable_nsfl` is off. |
+| `missing rating: …` | Tags but no rating, and a rating is required. |
 | `at least N tags required (got M): …` | Too few tags. |
 | `You must link your account to use this command. Go to <site>/settings …` | No linked website account (see [Linking chat accounts](#linking-chat-accounts)). |
 | `You can only !w your own messages in this room.` | Matrix reply to someone else's message outside the upload room. |
 
-On IRC and Slack, `!w <link>` only forces the upload. Rating and tag flags are ignored.
+On Slack, `!w <link>` only forces the upload. Rating and tag flags are ignored.
 
 ### What happens during an upload
 
@@ -344,7 +361,9 @@ Bot uploads skip the `trusted_uploads` rule: they go to the queue only when manu
 
 ## Commands
 
-The level column is the minimum level from `admins` (see [Permissions and levels](#permissions-and-levels)). Commands are matched case-insensitively and must start at the beginning of the message unless noted.
+The level column is the minimum level from `admins` (see [Permissions and levels](#permissions-and-levels)). Below that level a command is ignored silently and not listed by `!help`. Commands are matched case-insensitively and must start at the beginning of the message unless noted.
+
+Wherever a command takes an item, you can give its numeric ID or its 11-character slug. Every link the bot posts (upload replies, repost answers, item info, `!tags show`, Matrix and Discord notices) uses the slug when `enable_item_slugs` is on and the item has one, and the ID otherwise, the same as the website's own links.
 
 | Command | Level | Networks | What it does |
 |---|---|---|---|
@@ -353,12 +372,12 @@ The level column is the minimum level from `admins` (see [Permissions and levels
 | `!help` | 0 | all | Lists the commands you can use. One line on IRC, a code block elsewhere. |
 | `!self` | 0 | all | Shows your chat identity as JSON: `prefix`, `nick`, `username`, `account`, `hostname`. |
 | `!level <name>` | 0 | all | Shows the level of a user from the bot's user cache: `{"level":100,"verified":true}`. |
-| `!del <id> [<id> …]` / `!rm …` | 0 | all | Deletes items. |
 | `!link <token>` | 0 | Telegram, Matrix | Links your chat account to a website account. See [Linking chat accounts](#linking-chat-accounts). |
 | `!invite` | 0 | Matrix | Sends you a registration invite token by DM. |
-| `!recover <id> [<id> …]` | 100 | all | Restores deleted items. |
-| `!tags show <id>` | 100 | all | Lists an item's tags. |
-| `!thumb <id> [<id> …]` | 100 | all | Regenerates thumbnails. |
+| `!del <item> [<item> …]` / `!rm …` | 100 | all | Deletes items. |
+| `!recover <item> [<item> …]` | 100 | all | Restores deleted items. |
+| `!tags show <item>` | 100 | all | Lists an item's tags. |
+| `!thumb <item> [<item> …]` | 100 | all | Regenerates thumbnails. |
 | `!f0ck <subcommand>` | 100 | all | Server maintenance. |
 
 ### Item info (links to your site)
@@ -366,41 +385,37 @@ The level column is the minimum level from `admins` (see [Permissions and levels
 When a message contains a link to your site, the bot answers with the item's ID or link, rating, uploader, size, type and upload date:
 
 ```
-https://example.com/1234 - sfw - user: alice - ~4.2 MB - video/mp4 - Mon Nov 02 2026 12:34:56
+https://example.com/AbC_dEf-123 - sfw - user: alice - ~4.2 MB - video/mp4 - Mon Nov 02 2026 12:34:56
 ```
 
 On IRC the rating is coloured (green `sfw`, red `nsfw`, brown otherwise); on Matrix it is bold and coloured. Items without a rating tag show `untagged`.
 
 Recognised URL forms (host from `main.url.regex`, or the escaped `main.url.domain` if that's empty):
 
-- `/<id>`
-- `/video/<id>`, `/image/<id>`, `/audio/<id>`
-- `/tag/<tag>/<id>`, `/user/<name>/<id>`, `/user/<name>/favs/<id>`, `/h/<hall>/<id>`
+- `/<item>`, where `<item>` is the numeric ID or the 11-character slug
+- `/video/<item>`, `/image/<item>`, `/audio/<item>`
+- `/tag/<tag>/<item>`, `/user/<name>/<item>`, `/user/<name>/favs/<item>`, `/h/<hall>/<item>`
 - `/b/<8 chars>.<ext>` (direct file links: jpg, webm, gif, mp4, png, mov, mp3, ogg, flac)
 
-An unknown ID gets `no f0cks given! lol D:`.
+An unknown ID or slug gets `no f0cks given! lol D:`.
 
 ### `!del` / `!rm`
 
-Deletes one or more items by ID. Each item:
+Level 100: chat admins only, like on the website, where only admins and moderators delete items. Uploaders can't delete their own uploads from chat. IRC nicks aren't authenticated, so "same nick" is no proof of who uploaded something.
 
-- must be active (not deleted already), and the ID must be above 1;
-- needs either a level of 100 or more, or that you are its uploader. You are the uploader when the item came from the same network and either its stored uploader name and channel match your current nick and channel, or (Telegram, Matrix) it was uploaded under the website account linked to your chat account, from any channel;
-- without level 100, must be at most 10 minutes old.
+Deletes one or more active items by ID or slug (IDs 0 and 1 are never touched). Each item is marked deleted, and its file, thumbnail and cover art move to the `deleted/` folders. If other items share the file through repost symlinks, one of them takes over the file.
 
-The item is marked deleted, and its file, thumbnail and cover art move to the `deleted/` folders. If other items share the file through repost symlinks, one of them takes over the file.
-
-Answers per item: `f0ck <id>: f0ck not found`, `f0ck <id>: insufficient permissions`, `f0ck <id>: too late lol`, and at the end `deleted 2/3 f0cks (12,13)`.
+Answers: `f0ck <item>: f0ck not found` per item, and at the end `deleted 2/3 f0cks (12,AbC_dEf-123)`.
 
 ### `!recover`
 
-Level 100. Moves the files of deleted items back from `deleted/` and makes the items active again. Answer: `recovered 1/1 f0cks (12)`.
+Level 100. Moves the files of deleted items (by ID or slug) back from `deleted/` and makes the items active again. Answer: `recovered 1/1 f0cks (12)`.
 
-### `!tags show <id>`
+### `!tags show <item>`
 
 Level 100. `item <url> is tagged as: sfw, cats, loop`, or `item <url> has no tags!`.
 
-### `!thumb <id> …`
+### `!thumb <item> …`
 
 Level 100. Regenerates the thumbnail of each active item. Answer: `thumbnails: 2/2 (12,13)`.
 
@@ -480,7 +495,7 @@ What the levels unlock:
 |---|---|
 | above 10 | Matrix: `!w` other people's messages outside the upload room. |
 | above 50 | Uploads up to `main.maxfilesize` × `main.adminmultiplier`. |
-| 100 or more | `!recover`, `!tags show`, `!thumb`, `!f0ck`, `!del` on any item at any age. |
+| 100 or more | `!del`, `!recover`, `!tags show`, `!thumb`, `!f0ck`. |
 
 Website admins and moderators are managed in the database and have no effect in chat.
 
@@ -495,7 +510,7 @@ Website admins and moderators are managed in the database and have no effect in 
 | Moderator approves a public item | `<user> uploaded a new video <url>` | Same text |
 | Chat (bot) upload, no approval needed | `<user> uploaded a new video <url>` | — |
 
-"Public" means upload visibility 0. Unlisted and private uploads never notify. An item that goes through the approval queue can reach Discord twice: once at upload, once at approval.
+`<url>` is the item link: `<main.url.full>/<slug>` with `enable_item_slugs` on, else `<main.url.full>/<id>`. "Public" means upload visibility 0. Unlisted and private uploads never notify. An item that goes through the approval queue can reach Discord twice: once at upload, once at approval.
 
 ## Message formatting
 
@@ -522,7 +537,6 @@ Telegram replies are HTML-escaped before the tags are converted. Matrix replies 
 | yt-dlp timeouts | 3 min metadata probe, 30 min download |
 | Video quality | up to 1080p |
 | Link token lifetime | 10 minutes, single use |
-| `!del` time window without level 100 | 10 minutes after upload |
 | Reconnect delay | 5 s doubling up to 5 min |
 
 ## Related config keys
@@ -532,15 +546,18 @@ Telegram replies are HTML-escaped before the tags are converted. Matrix replies 
 | `clients` | The client list. See [Configuration](Configuration#clients). |
 | `admins` | Chat permission levels. |
 | `main.trigger` | Upload command word (default `!w`). |
-| `main.upload_channel_keyword` | IRC/Slack channels whose links are uploaded automatically (default `w0bm`). |
+| `main.upload_channel_keyword` | IRC/Slack channels whose links are uploaded automatically (default `w0bm`; on IRC only with the required rating and tags). |
 | `main.url.full` | Links in replies. `http://` is rewritten to `https://` in item info replies. |
+| `enable_item_slugs` | Links use the item slug instead of the ID. |
 | `main.url.domain` | Links to this domain are never uploaded. |
 | `main.url.regex` | Recognising links to your own site for item info. |
 | `main.maxfilesize`, `main.adminmultiplier` | Upload size limit. |
 | `main.socks` | Proxy for YouTube, Imgur, Instagram and 4chan downloads. |
 | `mimes`, `allowedMimes` | Accepted file types. |
 | `enable_comments` | Subscribing linked uploaders to comments. |
-| Admin settings `manual_approval`, `min_tags` | Approval queue for bot uploads, minimum tags for `!w`. |
+| Admin settings `manual_approval`, `min_tags` | Approval queue for bot uploads, minimum tags. |
+| `websrv.shitpost_mode`, `websrv.shitpost_require_rating`, `websrv.shitpost_min_tags` | Rating and tag requirements in shitpost mode. |
+| `enable_nsfl`, `nsfl_tag_id` | Whether `-nsfl` is accepted, and its rating tag. |
 
 ## Troubleshooting
 
@@ -554,7 +571,7 @@ Telegram replies are HTML-escaped before the tags are converted. Matrix replies 
 
 **Matrix: posting a video does nothing.** Expected. Reply to it with `!w -sfw -t …`.
 
-**IRC/Slack: links aren't uploaded.** The channel name has to contain `main.upload_channel_keyword`. Otherwise use `!w <link>`.
+**IRC/Slack: links aren't uploaded.** The channel name has to contain `main.upload_channel_keyword`. Otherwise use `!w <link>`. On IRC the message also needs what the site requires (see [Required rating and tags](#required-rating-and-tags)).
 
 **Every upload says "too large".** Compare the file with `!f0ck limit`. The limit is `main.maxfilesize` (150 MiB when unset), times `main.adminmultiplier` above level 50.
 
