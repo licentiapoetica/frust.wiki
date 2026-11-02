@@ -249,14 +249,16 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 
 ## clients
 
-A list of chat bot connections, handled by the `cuffeo` library. Only entries with `enabled: true` are started, and an enabled entry with an unsupported `type` stops startup. Supported types: `tg`, `matrix`, `irc`, `slack`.
+A list of chat bot connections. Only entries with `enabled: true` are started, and only at server start, so restart after changing them. An enabled entry with an unsupported `type` is skipped with an error in the log. Supported types: `tg`, `matrix`, `irc`, `slack`. Several entries of one type are allowed (for example two IRC networks); per-type settings read by the website come from the first entry of that type.
+
+Setup steps per network, upload triggers, commands, account linking and permissions are on [[Chat clients|Chat-Clients]].
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `clients[].type` | string | `tg` / `matrix` / `irc` | Client type. |
+| `clients[].type` | string | `tg` / `matrix` / `irc` / `slack` | Client type. |
 | `clients[].enabled` | boolean | `false` | Start this client. The `tg` and `matrix` flags also show the account-linking options in the UI. |
 | `clients[type=tg].token` | string | `""` | Telegram bot token. Also used for importing Telegram sticker packs. |
-| `clients[type=tg].pollrate` | integer (ms) | `1001` | Interval for polling Telegram updates. Code default: 1000. |
+| `clients[type=tg].pollrate` | integer (ms) | `1001` | Pause after a failed poll (at least the 5 s reconnect backoff). Updates themselves are fetched by long polling. Code default: 1000. |
 | `clients[type=matrix].baseUrl` | string | `https://matrix.org` | Homeserver URL. |
 | `clients[type=matrix].token` | string | `""` | Access token of the bot account. |
 | `clients[type=matrix].userId` | string | `"@user:matrix.org"` | Matrix ID of the bot account. |
@@ -274,7 +276,9 @@ A list of chat bot connections, handled by the `cuffeo` library. Only entries wi
 | `clients[type=irc].password` | string | `""` | Password. |
 | `clients[type=irc].realname` | string | `bot` | Real name. |
 | `clients[type=irc].channels` | list of strings | `["#example"]` | Channels to join. |
-| `clients[type=discord].webhook_url` | string | none | *Not in example config.* Discord webhook that gets a message for new public uploads. Add an entry `{type: discord, enabled: false, webhook_url: ...}`. Keep `enabled: false`, because cuffeo has no Discord client. |
+| `clients[type=slack].token` | string | `""` | Bot token (`xoxb-…`). Scopes `chat:write`, `channels:read`, `users:read`; event subscriptions `message.channels`, `message.groups`. |
+| `clients[type=slack].appToken` | string | `""` | App-level token (`xapp-…`, scope `connections:write`) for Socket Mode. |
+| `clients[type=discord].webhook_url` | string | none | *Not in example config.* Discord webhook that gets a message for new public uploads. Add an entry `{type: discord, enabled: false, webhook_url: ...}`. Keep `enabled: false`: there is no Discord client, and the webhook is used either way. |
 
 ## sql
 
@@ -294,7 +298,7 @@ The `sql` object is passed straight to the [postgres.js](https://github.com/pors
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `admins` | list of objects | `[{}]` | Chat bot privileges. Each entry is `{prefix, level}`. A bot user whose prefix (e.g. IRC `nick!user@host`) matches gets `level`. Some bot commands need level > 10 (moderator) or > 50 (admin; admins also get `adminmultiplier` on bot uploads). Website admins are managed in the database, not here. |
+| `admins` | list of objects | `[{}]` | Chat bot privileges. Each entry is `{prefix, level}`. A chat user whose prefix matches exactly (IRC `nick!user@host@<network>`, Telegram `username!id@Telegram`, Matrix `@u:server!@u:server`, Slack `name!USERID@Slack`; send `!self` to the bot to see yours) gets `level`, everyone else 0. Above 10: `!w` others' Matrix messages; above 50: `adminmultiplier` on bot uploads; 100: the maintenance commands. Read on every message, no restart needed. Website admins are managed in the database, not here. See [Chat clients](Chat-Clients#permissions-and-levels). |
 
 ## mimes
 

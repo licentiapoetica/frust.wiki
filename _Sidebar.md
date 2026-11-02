@@ -2,6 +2,8 @@
 
 **[[Configuration]]**
 
+**[[Chat clients|Chat-Clients]]**
+
 **[[API]]**
 - [[Items, tags and uploads|API-Content]]
 - [[Account and settings|API-Account-and-Settings]]
