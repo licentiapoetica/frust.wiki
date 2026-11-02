@@ -35,7 +35,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 | `main.url.regex` | string | `example\.com` | Regex fragment matching your domain. The chat bot uses it to recognise links to your own site and reply with item info. |
 | `main.url.base` | string | none | *Not in example config.* Base URL used to work out the site host for global chat background image URLs. Code default: `http://<main.url.domain>`. |
 | `main.onion` | string | `http://your-onion-address.onion` | Your .onion URL. When set (and `websrv.enable_tor_hs` is not `false`) clearnet responses carry an `Onion-Location` header. |
-| `main.socks` | string | `socks5://127.0.0.1:9050` | SOCKS5 proxy for outbound fetches: URL uploads via yt-dlp, the 4chan viewer, and metadata extraction. Empty means a direct connection. |
+| `main.socks` | string | `socks5h://tor:9050` | SOCKS5 proxy for outbound fetches: URL uploads via yt-dlp, the 4chan viewer, and metadata extraction. `tor:9050` is the bundled tor container; use `socks5h://127.0.0.1:9050` when the server runs outside Docker. `socks5h` resolves DNS through the proxy. Empty means a direct connection. |
 | `main.mail` | string | `admin@example.com` | Contact address shown on the `/about` and `/privacy` pages. |
 | `main.maxfilesize` | integer (bytes) | `104857600` | Maximum upload size for normal users. Code default: 150 MiB in the web upload handler. |
 | `main.adminmultiplier` | number | `3.5` | Multiplier applied to `maxfilesize` (and to the comment attachment limit) for admins. |
@@ -382,7 +382,7 @@ The app does not load `.env` itself. Docker Compose reads it. For a bare-metal i
 |---|---|---|
 | `POSTGRES_USER`, `POSTGRES_DB`, `POSTGRES_PASSWORD` | `f0ckm` | Passed to the app as `DB_USER`/`DB_NAME`/`DB_PASS`. The shipped `f0ckm-db` service sets its own `POSTGRES_*` to `f0ckm` directly, so if you change these, change the DB service as well. |
 | `IP_HASH_SECRET` | empty | Passed through to the app (see above). |
-| `COMPOSE_PROFILES` | unset | Optional services: `tor` (Tor hidden service, data in `f0ckm-data/tor`), `f0ckm-nginx` (nginx-proxy + Let's Encrypt companion), or both comma-separated. |
+| `COMPOSE_PROFILES` | unset | Optional services: `f0ckm-nginx` (nginx-proxy + Let's Encrypt companion). Tor (SOCKS proxy on `tor:9050` and hidden service, data in `f0ckm-data/tor`) always runs. |
 | `VIRTUAL_HOST` | `localhost` | Host name nginx-proxy routes to the app (`VIRTUAL_PORT` is fixed to 1337). |
 | `LETSENCRYPT_HOST` | empty | Host name to request a certificate for (acme-companion). |
 | `LETSENCRYPT_EMAIL` | empty | Contact email for Let's Encrypt. |
