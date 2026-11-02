@@ -161,7 +161,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `websrv.open_registration` | boolean | `true` | Whether registration is open. **Only used when `open_registration_web_toggle` is `false`.** Otherwise the admin panel toggle (`registration_open` site setting) decides. With registration closed, an invite token is required. |
+| `websrv.open_registration` | boolean | `false` | Whether registration is open. **Only used when `open_registration_web_toggle` is `false`.** Otherwise the admin panel toggle (`registration_open` site setting) decides. With registration closed, an invite token is required. |
 | `websrv.open_registration_web_toggle` | boolean | `false` | When not `false`, admins open and close registration in the admin panel and `open_registration` is ignored. Code default: `true`. |
 | `websrv.open_registration_require_mail_andor_token` | boolean | `false` | With open registration, require a valid email (account activated by mail link) or an invite token. When `false`, username and password are enough and the account is active immediately. |
 | `websrv.private_society` | boolean | `false` | Require login for the whole site. Visitors who are not logged in get a fake error "gate" page, and AJAX requests get a 502. Login, registration and static assets stay reachable. |
@@ -402,7 +402,7 @@ These values are stored in the `site_settings` database table, loaded at startup
 | `manual_approval` | `true` | `true` | New uploads go to the pending queue for moderator approval. |
 | `min_tags` | `3` | `3` | Minimum tags required on a normal upload (web and bot). |
 | `trusted_uploads` | `3` | `0` | Users with fewer than this many uploads always go through manual approval, even when `manual_approval` is off. Admins and moderators are exempt. `0` disables this. |
-| `registration_open` | `true` | `false` | Admin toggle for open registration. Only used when `websrv.open_registration_web_toggle` is not `false`. |
+| `registration_open` | `false` | `false` | Admin toggle for open registration. Only used when `websrv.open_registration_web_toggle` is not `false`. |
 | `about_text`, `rules_text`, `terms_text` | empty | empty | Content of `/about`, `/rules` and `/terms`. |
 | `brand_image_url` | none | `websrv.custom_brand_image` | Navbar logo. Overrides the config value. |
 | `nsfp` | none | config `nsfp` | JSON array of "not safe for public" tag IDs. Overrides the config value. |
