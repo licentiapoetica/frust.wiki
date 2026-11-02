@@ -324,10 +324,11 @@ On Slack, `!w <link>` only forces the upload. Rating and tag flags are ignored.
 Each link in the message is handled in order. The first failure stops the rest; a repost does not.
 
 1. **Repost by link:** if an item with the same source URL exists, the bot replies `repost motherf0cker (link): <url>` and moves on to the next link.
+   - **YouTube links** stop here unless `main.bot_youtube_download` is `true`: they become an embedded YouTube item (`video/youtube`), the same as a YouTube link in the web upload. Nothing is downloaded and yt-dlp is not run. Rating, tags, comment subscription, thumbnails, approval queue and notifications work as below. The bot replies `youtube | link: <url>` (with `[approval pending] ` in front under manual approval). A video that is already embedded counts as a repost, also when linked through `youtu.be`. When `websrv.enable_youtube_upload` is `false` the bot replies `youtube embeds are disabled` and skips the link.
 2. **Type probe:** yt-dlp reads the metadata (`--dump-json`, 3 minute timeout). If that fails, a `HEAD` request with curl reads the `Content-Type`. The extension must be one of the values in `mimes`. Matrix files use the mimetype from the event, or the file name.
 3. **Download** to `tmp/`, limited to `main.maxfilesize`, 150 MiB if unset (users with level above 50: times `main.adminmultiplier`):
    - yt-dlp, best video up to 1080p plus best audio, merged to MP4, 30 minute timeout.
-   - YouTube links use only the first item of a playlist.
+   - YouTube links (only with `main.bot_youtube_download: true`) use only the first item of a playlist.
    - YouTube, Imgur, Instagram and 4chan go through `main.socks` if it is set. Everything else goes through the SSRF guard, so links to private or local addresses are refused.
    - Pornhub gets a desktop user agent and referer.
    - Imgur falls back to a plain curl download if yt-dlp fails.
@@ -341,7 +342,7 @@ Each link in the message is handled in order. The first failure stops the rest; 
 9. **Tags:** the rating and tags from `!w`, if any.
 10. **Comment subscription:** a linked website user is subscribed to the new item's comments (when `enable_comments` is on).
 11. **Thumbnails:** normal and blurred. If that fails, a placeholder is used.
-12. **Notify:** with manual approval, admins and moderators get an "approval pending" notification. Otherwise the Matrix notification room gets `<user> uploaded a new video <url>`.
+12. **Notify:** with manual approval, admins and moderators get an "approval pending" notification. Otherwise the item is pushed to open pages (the `new_item` live event, the same as a web upload, so the main page shows it without a reload) and the Matrix notification room gets `<user> uploaded a new video <url>`.
 
 Bot uploads skip the `trusted_uploads` rule: they go to the queue only when manual approval is on for everyone.
 
@@ -553,6 +554,8 @@ Telegram replies are HTML-escaped before the tags are converted. Matrix replies 
 | `main.url.regex` | Recognising links to your own site for item info. |
 | `main.maxfilesize`, `main.adminmultiplier` | Upload size limit. |
 | `main.socks` | Proxy for YouTube, Imgur, Instagram and 4chan downloads. |
+| `main.bot_youtube_download` | `true`: YouTube links are downloaded with yt-dlp. Default `false`: they become YouTube embeds like in the web upload. |
+| `websrv.enable_youtube_upload` | `false` turns off YouTube embeds, so the bot skips YouTube links unless `main.bot_youtube_download` is on. |
 | `mimes`, `allowedMimes` | Accepted file types. |
 | `enable_comments` | Subscribing linked uploaders to comments. |
 | Admin settings `manual_approval`, `min_tags` | Approval queue for bot uploads, minimum tags. |

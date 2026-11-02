@@ -55,6 +55,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 | `main.sitename` | string | none | *Not in example config.* Relying-party name shown by the browser when a passkey is registered. Code default: `f0ck.dev`. |
 | `main.trigger` | string | none | *Not in example config.* Command prefix for chat bot uploads and help. Code default: `!w`. |
 | `main.upload_channel_keyword` | string | none | *Not in example config.* For non-Matrix bot clients, plain links are only picked up in channels whose name contains this keyword (explicit trigger commands and forwards work anywhere). Code default: `w0bm`. |
+| `main.bot_youtube_download` | boolean | `false` | Chat bots: `true` downloads YouTube links with yt-dlp. Otherwise they become embedded YouTube items like a web YouTube upload (skipped when `websrv.enable_youtube_upload` is `false`). Commented out in the example config. |
 
 ## Feature flags (top level)
 
