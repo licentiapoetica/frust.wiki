@@ -4,8 +4,6 @@ f0ckm is configured through a single file, `config.yaml` in the repository root 
 
 Some settings live in the database instead and are changed in the admin panel. See [Site settings (admin panel)](#site-settings-admin-panel).
 
-> The admin config API (`/api/v2/admin/config`) also reads and writes `config.yaml`, keeping its comments. It is admin-only.
-
 > **New settings:** `f0ckm config-update` adds the settings `config.yaml` is missing from `config_example.yaml`, with their comments, and leaves existing values alone (`--dry-run` lists them, `--from <file>` or `--from -` reads another example). `install.sh` runs it on every run, with the example filled in for the install (domain, `development: false`, `sql.host: f0ckm-db`), so re-running the installer keeps a production config up to date.
 
 ## Contents

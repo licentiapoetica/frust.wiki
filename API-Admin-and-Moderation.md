@@ -852,27 +852,6 @@ Saves the toggles on the admin dashboard.
 - **Response:** with XHR, `{"success":true,"manual_approval":true,"registration_open":false,"min_tags":3,"trusted_uploads":3}` (labelled `text/html`). Otherwise a 302 to `/admin`.
 - **Notes:** every call rewrites all four values. Omitting a checkbox field turns that setting off.
 
-### `GET /api/v2/admin/config`
-
-Returns `config.yaml`, parsed into JSON.
-
-- **Auth:** Admin (inline check, 401 JSON).
-- **Response:** `{"success":true,"config":{...}}`
-- **Notes:** the output includes secrets (database credentials, client tokens). Sets `Access-Control-Allow-Origin` to the request origin with credentials allowed.
-
-### `POST /api/v2/admin/config`
-
-Saves the config to `config.yaml` and reloads it into the running config. Only values that changed are rewritten, so the file's comments and key order are kept.
-
-- **Auth:** Admin (inline check, 401 JSON).
-- **Params:** JSON body `{"config":{...}}`, or the config object itself as the body. A JSON string is also accepted.
-- **Response:** `{"success":true,"message":"Configuration saved to config.yaml"}`. An invalid payload, or a `config.yaml` that has syntax errors, returns 400.
-- **Notes:**
-  - Send the full config, not a patch: keys missing from the body are removed from the file.
-  - Top-level sections are replaced in memory; settings read once at startup still need a restart.
-  - Fails in Docker, where `config.yaml` is mounted read-only.
-  - Audited as `update_config_file`.
-
 ### `POST /admin/motd`
 
 Sets the message of the day exactly as given.
