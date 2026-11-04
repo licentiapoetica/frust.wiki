@@ -911,20 +911,56 @@ Runs the cleanup now, using the saved range.
 Replaces the navbar brand image. *Bypass.*
 
 - **Auth:** Admin (session lookup in the handler, 401 JSON)
-- **Params:** `multipart/form-data` with `file` (gif, jpeg, png, webp or svg, at most 5 MB). CSRF token only in the `X-CSRF-Token` header.
+- **Params:** `multipart/form-data` with `file` (gif, jpeg, png, webp or svg, at most 5 MB). CSRF token in the `X-CSRF-Token` header; a form post without JavaScript sends it as the `csrf_token` field instead, plus `back` (the page to redirect to, with the reply's message as a flash).
 - **Response:** `{"success":true,"url":"/s/img/navbar/brand.1730370000000.webp","msg":"Brand image updated"}`
 - **Notes:**
-  - Raster images are checked with `file(1)` and converted to WebP. SVG is stored unchanged.
+  - Raster images are checked with `file(1)` and converted to WebP. SVG is stored unchanged (refused if it holds scripts or external references).
   - The previous brand file is deleted.
-  - Sends a `brand_image` NOTIFY. Audited as `update_brand_image`.
+  - Sends a `brand_image` NOTIFY (`{"url": …}`). Audited as `update_brand_image`.
 
 ### `POST /admin/brand_image/delete`
 
-Removes the brand image and restores the default. *Bypass.*
+Removes the brand image. The navbar then shows the brand text, or the site name. *Bypass.*
 
-- **Auth:** Admin. CSRF token in the `X-CSRF-Token` header.
+- **Auth:** Admin. CSRF token in the `X-CSRF-Token` header, the query or the urlencoded body (`back` works as above).
 - **Response:** `{"success":true,"msg":"Brand image removed"}`
-- **Notes:** audited as `delete_brand_image`.
+- **Notes:** sends a `brand_image` NOTIFY (`{"url": null}`). Audited as `delete_brand_image`.
+
+### `POST /admin/brand_text`
+
+Sets the navbar text shown next to the brand image (or on its own when there is no image).
+
+- **Auth:** Admin. Normal CSRF check (header or `csrf_token` field); `back` works as above.
+- **Params:** `text` (whitespace collapsed, at most 64 characters). Empty: only the image, or the site name without one.
+- **Response:** `{"success":true,"text":"f0ck","msg":"Brand text saved"}`
+- **Notes:** stored as the `brand_text` site setting (it replaces `websrv.custom_navbar_brand_text`). Sends a `brand_image` NOTIFY (`{"text": …}`), so open pages update. Audited as `update_brand_text`.
+
+### `POST /admin/brand_glitch`
+
+Turns the w0bm frontend's glitch effect (`data-glitch`) on the navbar brand text and image on or off.
+
+- **Auth:** Admin. Normal CSRF check; `back` works as above.
+- **Params:** `glitch_text`, `glitch_image`: `1` or `0` (a hidden `0` before the checkbox: the last value wins). A missing field keeps its value.
+- **Response:** `{"success":true,"glitch_text":true,"glitch_image":false,"msg":"Glitch effect saved"}`
+- **Notes:** site settings `brand_glitch_text` / `brand_glitch_image`, both on by default. Applies on the next page load. Audited as `update_brand_glitch`.
+
+### `POST /admin/favicon/upload`
+
+Replaces the site favicon (also the icon of the PWA manifest). *Bypass.*
+
+- **Auth and params:** like `/admin/brand_image/upload`; `file` is ico, png, gif, jpeg, webp or svg, at most 5 MB.
+- **Response:** `{"success":true,"url":"/s/img/navbar/favicon.1730370000000.png","msg":"Favicon updated"}`
+- **Notes:**
+  - The type is checked with `file(1)`. `.ico` files are stored as they are; png/jpeg/webp become PNG and GIF stays GIF (animation kept), scaled down to 256 px at most. SVG as for the brand image.
+  - The previous uploaded favicon is deleted. Stored as the `favicon_url` site setting (it replaces `websrv.custom_favicon`). Audited as `update_favicon`.
+
+### `POST /admin/favicon/delete`
+
+Removes the uploaded favicon: `websrv.custom_favicon` (or the built-in `/s/img/favicon.gif`) applies again.
+
+- **Auth:** Admin. Normal CSRF check; `back` works as above.
+- **Response:** `{"success":true,"url":"/s/img/favicon.gif","msg":"Custom favicon removed"}` (`url`: the favicon now in use)
+- **Notes:** audited as `delete_favicon`.
 
 ### `GET /admin/tag_image/regenerate_all`
 

@@ -123,9 +123,9 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.theme` | string | `amoled` | Default theme. Code default: `f0ck`. |
 | `websrv.default_font` | string | `""` | File name of a font in the fonts directory (`/s/fonts/`) used as the default font. Empty means the theme font. |
 | `websrv.default_layout` | string | `legacy` | Default item page layout: `legacy` or `modern`. Any value other than `legacy` means modern. Code default: `modern`. |
-| `websrv.custom_favicon` | string | `/s/img/favicon.gif` | Favicon URL. Empty means `/s/img/favicon.gif`. |
+| `websrv.custom_favicon` | string | `/s/img/favicon.gif` | Favicon URL (also the PWA manifest icon). Empty means `/s/img/favicon.gif`. A favicon uploaded in the admin panel (Branding) takes precedence until it is removed there. |
 | `websrv.custom_brand_image` | string or list | `[]` | Navbar logo image URL(s). Only the initial value: once a brand image is set in the admin panel (`brand_image_url` site setting), that takes precedence. |
-| `websrv.custom_navbar_brand_text` | string | `""` | Text in the navbar brand. Empty means `main.url.domain`. |
+| `websrv.custom_navbar_brand_text` | string | `""` | Text in the navbar brand, shown next to the brand image when there is one. Empty: only the image, or `main.url.domain` without one. Only the initial value: once the brand text is saved in the admin panel (`brand_text` site setting), that takes precedence. |
 | `websrv.show_koepfe` | boolean | `false` | Show the "Köpfe" overlay (a random image from a list). Users can hide it individually. |
 | `websrv.koepfe` | list of strings | `[]` | Image URLs for the Köpfe overlay. Only used when the `koepfe` storage directory has no images. |
 | `websrv.hide_sidebar_default` | boolean | `true` | Right sidebar is collapsed by default until the user toggles it. Code default: `false`. |
