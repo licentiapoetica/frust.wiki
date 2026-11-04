@@ -103,7 +103,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `allowedModes` | list of strings | `[sfw, nsfw, untagged, all, nsfl]` | Content modes, indexed by mode number (0 = sfw, 1 = nsfw, 2 = untagged, 3 = all, 4 = nsfl). A request to switch to a mode whose index has no entry is ignored. Keep the order. |
-| `allowedMimes` | list of strings | `[audio, image, video, application/x-shockwave-flash, ...]` | Upload allow-list. An entry without `/` (e.g. `image`) allows every `image/*` type in `mimes`, and an entry with `/` allows that exact type. Also the default for `websrv.chat_upload_mimes`. The guest scroller uses the `video`/`image`/`audio` entries. |
+| `allowedMimes` | list of strings | `[audio, image, video, application/x-shockwave-flash, ...]` | Upload allow-list. An entry without `/` (e.g. `image`) allows every `image/*` type in `mimes`, and an entry with `/` allows that exact type. The guest scroller uses the `video`/`image`/`audio` entries. |
 | `nsfl_tag_id` | integer | `4` | Tag ID of the NSFL rating tag (the seed script creates `nsfl` as tag 4). Code default: `3`. |
 | `nsfp` | list of integers | `[2, 3, 4]` | "Not safe for public" tag IDs. Items with these tags are hidden from visitors who are not logged in and from anonymous users. Rating tags (2 = NSFW, `nsfl_tag_id`) are exempted where `public_nsfw` or `anonymous_permissions.allowed_modes` permit them. Can be overridden in the admin panel (`nsfp` site setting). |
 
@@ -235,13 +235,6 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.dm_attachments` | boolean | `true` | Allow file attachments in DMs. Requires `private_messages`. |
 | `websrv.dm_unencrypted` | boolean | `false` | Allow sending DMs and attachments without end-to-end encryption (e.g. to users who have no key yet). |
 | `websrv.dm_attachment_expiry_days` | integer | `90` | Days until DM attachments expire. Code default: `90`. |
-| `websrv.chat_uploads` | boolean | `true` | Enable temporary file hosting for external chat clients (`/api/chat/upload`, files served under `/cu/`). Keys are managed with `node scripts/chat-upload-key.mjs create/list/revoke`. |
-| `websrv.chat_upload_max_bytes` | integer (bytes) | `104857600` | Maximum chat upload size. Code default: 100 MiB. |
-| `websrv.chat_upload_expiry_days` | integer | `30` | Default lifetime of chat uploads. |
-| `websrv.chat_upload_max_expiry_days` | integer | `30` | Maximum lifetime a client may request (`X-Upload-Expiry`). |
-| `websrv.chat_upload_rate_per_minute` | integer | `30` | Upload rate limit per key per minute. |
-| `websrv.chat_link_previews` | boolean | `true` | Server-side link previews for chat clients (`/api/chat/preview`), so posters can't learn participants' IPs. Requires `chat_uploads` and a chat upload key. |
-| `websrv.chat_upload_mimes` | list of strings | commented out | Allowed chat upload types, same format as `allowedMimes`. Defaults to `allowedMimes`. |
 | `websrv.halls_enabled` | boolean | `true` | Enable halls (`/halls`, `/h/<hall>` collections). |
 | `websrv.userhalls_enabled` | boolean | `true` | Enable user-created halls. |
 | `websrv.enable_userhall_image_upload` | boolean | `true` | Allow cover image uploads for user halls. |

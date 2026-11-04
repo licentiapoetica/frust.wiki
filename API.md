@@ -6,7 +6,7 @@ f0ckm has an HTTP API under `/api` (mostly `/api/v2`). The web frontend uses the
 |---|---|
 | [[Items, tags and uploads\|API-Content]] | Uploading, items, feeds, search, tags, favorites, metadata, memes, emojis, reports |
 | [[Account and settings\|API-Account-and-Settings]] | Login, API keys, profile, avatar and banner, preferences, passkeys, user halls |
-| [[Comments, chat and messaging\|API-Social]] | Comments, global chat, chat uploads, direct messages, notifications, real-time events, polls, anonymous identities |
+| [[Comments, chat and messaging\|API-Social]] | Comments, global chat, direct messages, notifications, real-time events, polls, anonymous identities |
 | [[Admin and moderation\|API-Admin-and-Moderation]] | Users and bans, approval queue, reports, warnings, halls, emojis, stickers, site settings |
 
 - [Authentication](#authentication)
@@ -27,11 +27,9 @@ There are four ways to authenticate:
 |---|---|---|
 | Session cookie | `session` cookie from `POST /login` or a passkey login | Every endpoint, within the account's permissions |
 | User API key | `X-API-Key: <key>` header, sent **without** a session cookie | Only `POST /api/v2/upload` and `GET /api/v2/uploads/:id/status` |
-| Chat upload key | `X-API-Key: cu_...` header | Only `/api/chat/upload` and the chat link preview endpoints |
 | Anonymous passkey session | `session` cookie from the `/api/v2/anon/*` passkey flow | Endpoints labelled "Logged in", limited by the anonymous permission settings |
 
 - **User API keys:** each registered user can have one. Create it with `POST /api/v2/settings/api-key/regenerate`; the full key is shown only once. `GET /api/v2/settings/api-key/sharex-config` downloads a ready-made ShareX config. Keys are switched off entirely when `websrv.enable_user_api_keys` is `false`. Requests made with a key don't need a CSRF token. If a session cookie is sent as well, the session is used and CSRF applies. See [[Account and settings|API-Account-and-Settings]].
-- **Chat upload keys** belong to external chat clients rather than users. Admins manage them on the server with `node scripts/chat-upload-key.mjs create|list|revoke`. See [[Comments, chat and messaging|API-Social]].
 
 ## Getting a session
 

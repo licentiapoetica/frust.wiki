@@ -1,6 +1,6 @@
 # API: Comments, chat and messaging
 
-This page covers the interactive parts of f0ckm: comment threads and their attachments, polls and thread subscriptions, the site-wide chat (including the upload-key API for external chat clients), end-to-end encrypted direct messages, notifications, anonymous passkey identities, Square Clicker beatmaps, and the Server-Sent Events stream that pushes all of these live. Most endpoints use the browser session cookie. The exceptions are chat uploads, which use an upload-only API key, and the anonymous login endpoints, which create the session.
+This page covers the interactive parts of f0ckm: comment threads and their attachments, polls and thread subscriptions, the site-wide chat, end-to-end encrypted direct messages, notifications, anonymous passkey identities, Square Clicker beatmaps, and the Server-Sent Events stream that pushes all of these live. Most endpoints use the browser session cookie. The exception is the anonymous login endpoints, which create the session.
 
 See [[API]] for authentication, CSRF and error format.
 
@@ -10,7 +10,6 @@ See [[API]] for authentication, CSRF and error format.
 - [Comments](#comments)
 - [Comment uploads](#comment-uploads)
 - [Global chat](#global-chat)
-- [Chat uploads (external clients)](#chat-uploads-external-clients)
 - [Direct messages](#direct-messages)
 - [DM attachments](#dm-attachments)
 - [Notifications](#notifications)
@@ -31,7 +30,6 @@ See [[API]] for authentication, CSRF and error format.
 | Registered | Logged in and not an anonymous identity. |
 | Moderator | `admin` or `is_moderator` on the session. |
 | Admin | `admin` on the session. |
-| Upload key | `X-API-Key` header with a chat upload key; the session cookie is ignored. |
 
 Unless a section says otherwise, the handlers in this page check auth themselves and do not use the `lib.*` middlewares. Two global checks apply before any handler runs. A banned session gets 403 `{"success":false,"banned":true,"msg":"YOU ARE BANNED!",...}` on every `/api/` path. A session with a forced password change gets 403 `{"success":false,"msg":"Password change required","force_password_change":true}`.
 
@@ -271,116 +269,6 @@ Set the pinned topic, or clear it.
 - **Auth**: Moderator.
 - **Params**: `topic` (body). An empty value clears the topic.
 - **Response**: `{"success": true, "topic": "..."}`. Sends `global_chat_topic`.
-
----
-
-## Chat uploads (external clients)
-
-Temporary public file hosting for external chat clients. Uploaded files never appear on the imageboard and always expire. These endpoints are handled before the router: they authenticate with an **upload key**, ignore the session cookie, and skip CSRF.
-
-Every endpoint returns 404 when `websrv.chat_uploads` is false.
-
-**Upload keys** are stored hashed in the `upload_api_keys` table. They are separate from user API keys and are only good for these endpoints. Manage them on the server:
-
-```bash
-node scripts/chat-upload-key.mjs create <name> [max_mb]   # prints the key (cu_...) once
-node scripts/chat-upload-key.mjs list                     # usage per key
-node scripts/chat-upload-key.mjs revoke <id>
-```
-
-A key's size limit is the smaller of its own `max_mb` and `websrv.chat_upload_max_bytes`.
-
-| Config | Default | Effect |
-|---|---|---|
-| `websrv.chat_uploads` | `true` | Turns the whole feature on or off. |
-| `websrv.chat_upload_max_bytes` | 100 MB | Size limit per file. |
-| `websrv.chat_upload_expiry_days` | 30 | Lifetime when `X-Upload-Expiry` is not sent. |
-| `websrv.chat_upload_max_expiry_days` | 30 | Upper limit for `X-Upload-Expiry`. |
-| `websrv.chat_upload_rate_per_minute` | 30 | Uploads per key per minute. |
-| `websrv.chat_upload_mimes` | `allowedMimes` | Allowed types, as categories (`image`) or exact types. |
-| `websrv.chat_link_previews` | `true` | Turns the link preview endpoints on or off. |
-
-An unknown or revoked key returns 401 `{"success":false,"msg":"Invalid API key"}`.
-
-### `GET /api/chat/upload`
-
-The limits that apply to this key. Clients can use it to check files before uploading, and to check that a key works.
-
-- **Auth**: Upload key.
-- **Response**:
-  ```json
-  {"success": true, "allowed_mimes": ["image/png", "video/webm", "..."],
-   "allowed_extensions": ["png", "webm", "..."], "max_bytes": 104857600,
-   "default_expiry": 2592000, "max_expiry": 2592000}
-  ```
-
-### `POST /api/chat/upload`
-
-Upload one file. The request body is the raw file, not multipart.
-
-- **Auth**: Upload key.
-- **Headers**:
-  - `X-API-Key` (required)
-  - `Content-Type`: the file's type. A disallowed type is rejected with 415 before the body is read. `application/octet-stream` skips this early check.
-  - `X-Filename` (optional): the original file name, URI-encoded. It is shortened to 120 characters and used in the download URL and `Content-Disposition`.
-  - `X-Upload-Expiry` (optional): the lifetime, either as seconds or with a suffix `s`, `m`, `h`, `d` or `w` (for example `30m`, `24h`, `7d`). It is clamped between 60 seconds and the maximum. An unparseable value means the default.
-- **Response**:
-  ```json
-  {"success": true, "slug": "Ab3dE_fGh1jK",
-   "url": "https://your.host/cu/Ab3dE_fGh1jK/clip.webm", "name": "clip.webm",
-   "mime": "video/webm", "inline": true, "size": 482113,
-   "expires_at": 1764000000, "delete_token": "..."}
-  ```
-  `expires_at` is a Unix timestamp in seconds. `delete_token` is returned only here; store it if you may want to delete the file.
-- **Errors**: 413 when the file is too large (the response includes `max_bytes`); 415 when the type is not allowed (the detected type is checked again after the upload); 400 for an empty body; 429 `"Rate limit exceeded"`.
-
-```bash
-curl -X POST https://your.host/api/chat/upload \
-  -H "X-API-Key: cu_..." -H "Content-Type: video/webm" \
-  -H "X-Filename: clip.webm" -H "X-Upload-Expiry: 7d" \
-  --data-binary @clip.webm
-```
-
-### `DELETE /api/chat/upload/:slug`
-
-Delete an uploaded file before it expires.
-
-- **Auth**: `X-Delete-Token` header with the token returned by the upload. No API key is needed.
-- **Response**: `{"success": true}`. A missing token returns 401. A wrong token or unknown slug returns 404.
-
-```bash
-curl -X DELETE https://your.host/api/chat/upload/Ab3dE_fGh1jK -H "X-Delete-Token: ..."
-```
-
-### `GET /cu/:slug/:name`
-
-Download an uploaded file. `HEAD` also works, and `:name` is optional.
-
-- **Auth**: Public.
-- **Notes**: supports `Range` requests (206 and 416). Images (except SVG), video and audio are sent with `Content-Disposition: inline`; everything else is sent as a download. Responses include `Access-Control-Allow-Origin: *`, a sandboxing `Content-Security-Policy`, and `Cache-Control` of up to one day, capped at the time remaining before expiry. Expired files return 404. Expired files are deleted every hour.
-
-### `GET /api/chat/preview`
-
-A link preview (title, description, image) fetched by the server, so that people posting links cannot learn the IP addresses of chat participants.
-
-- **Auth**: Upload key. Also requires `websrv.chat_link_previews`.
-- **Params**: `url` (query, required, `http` or `https`, at most 2048 characters).
-- **Response**:
-  ```json
-  {"success": true, "title": "...", "description": "...", "site": "example.com",
-   "image": "https://your.host/api/chat/preview/image?url=...&sig=...",
-   "large": true, "color": "#1d9bf0", "url": "https://example.com/final"}
-  ```
-  When a preview cannot be built, the status is still 200, with `{"success":false,"msg":"Not an HTML page"}` (or another reason).
-- **Notes**: the server refuses private, loopback and link-local addresses, checking again after each redirect. It follows at most 4 redirects, gives up after 6 seconds, and reads at most 768 KB of HTML. Results are cached for 6 hours, and failures for 30 minutes.
-
-### `GET /api/chat/preview/image`
-
-Proxies the preview image. Only URLs returned by `/api/chat/preview` work, because they are signed.
-
-- **Auth**: Public, with a valid `sig`.
-- **Params**: `url`, `sig` (query).
-- **Notes**: only PNG, JPEG, GIF, WebP and AVIF up to 5 MB are served. A bad signature returns 403; a fetch error returns 502. Signatures are signed with a key generated at startup, so preview image URLs stop working after a server restart.
 
 ---
 

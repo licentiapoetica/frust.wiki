@@ -86,7 +86,7 @@ What a key authorizes:
 - `POST /api/v2/upload`, the normal upload endpoint (see [[API-Content]]). The key is only checked when the request carries **no** session cookie. Requests authenticated by key skip the CSRF check. Banned accounts get `403 {"success":false,"msg":"Account banned"}`.
 - `GET /api/v2/uploads/:id/status`, which lets an uploader poll whether its upload went live, is pending or was denied.
 
-Nothing else accepts the key. `lib.apiKeyAuth` exists in `src/inc/lib.mjs` but no route uses it. Chat uploads (`/api/chat/upload`) also read an `X-API-Key` header, but they check the separate admin-issued `upload_api_keys` table, not user keys.
+Nothing else accepts the key. `lib.apiKeyAuth` exists in `src/inc/lib.mjs` but no route uses it.
 
 All four management endpoints return `403 {"success":false,"msg":"API keys are disabled"}` when `websrv.enable_user_api_keys` is `false`.
 

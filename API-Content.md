@@ -34,7 +34,7 @@ See [[API]] for authentication, CSRF and error format. API keys are created unde
 
 **Viewer-dependent results.** Unless stated otherwise, read endpoints apply the viewer's filters: private (`visibility = 2`) and unlisted (`1`) items are hidden except from their owner and moderators/admins; guests and anonymous sessions do not see items carrying tags listed in `cfg.nsfp` (NSFW is let through for guests when `cfg.websrv.public_nsfw` is set); registered users' excluded tags are removed. When the viewer is in "anonymize" mode, usernames in responses are replaced with `anonymous`.
 
-**Private society.** With `cfg.websrv.private_society` on, requests without a session cookie to anything except `/api/v2/upload`, `/api/v2/auth*`, the chat upload endpoints and static assets are answered with the gate page (or `502 {"success":false,"msg":"Bad Gateway"}` when `X-Requested-With: XMLHttpRequest` is set). This also applies to `GET /api/v2/uploads/:id/status` with only an API key.
+**Private society.** With `cfg.websrv.private_society` on, requests without a session cookie to anything except `/api/v2/upload`, `/api/v2/auth*` and static assets are answered with the gate page (or `502 {"success":false,"msg":"Bad Gateway"}` when `X-Requested-With: XMLHttpRequest` is set). This also applies to `GET /api/v2/uploads/:id/status` with only an API key.
 
 ## Uploading
 
