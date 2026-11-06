@@ -955,9 +955,9 @@ Removes the brand image. The navbar then shows the brand text, or the site name.
 Sets the navbar text shown next to the brand image (or on its own when there is no image).
 
 - **Auth:** Admin. Normal CSRF check (header or `csrf_token` field); `back` works as above.
-- **Params:** `text` (whitespace collapsed, at most 64 characters). Empty: only the image, or the site name without one.
-- **Response:** `{"success":true,"text":"f0ck","msg":"Brand text saved"}`
-- **Notes:** stored as the `brand_text` site setting (it replaces `websrv.custom_navbar_brand_text`). Sends a `brand_image` NOTIFY (`{"text": …}`), so open pages update. Audited as `update_brand_text`.
+- **Params:** `text` (whitespace collapsed, at most 64 characters). Empty: only the image, or the site name without one. `case` (`upper`, `lower`, empty: the frontend's own), `font` (a font file, empty: the frontend's own) and `size` (a percent: `50`, `60`, `70`, `80`, `90`, `110`, `120`, `130`, `140`, `150`, `175` or `200`; anything else: the frontend's own size) are kept when not sent.
+- **Response:** `{"success":true,"text":"f0ck","case":"","font":"","font_css":"","size":120,"msg":"Brand text saved"}`
+- **Notes:** stored as the `brand_text` site setting (it replaces `websrv.custom_navbar_brand_text`), with `brand_case`, `brand_font` and `brand_size`. Sends a `brand_image` NOTIFY (`{"text", "case", "font", "font_css", "size"}`), so open pages update. Audited as `update_brand_text`.
 
 ### `POST /admin/brand_glitch`
 
