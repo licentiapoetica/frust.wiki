@@ -105,7 +105,6 @@ Post a comment or a reply.
     "success": true,
     "comment": { "id": 813, "created_at": "...", "video_time": null, "user_id": 4,
                  "username_color": null, "content": "hello @bob", "files": [], "banner_file": null },
-    "xd_score": 3,
     "is_new_subscription": true
   }
   ```
@@ -875,7 +874,7 @@ curl -N -H "Cookie: session=..." "https://your.host/api/notifications/stream?tab
 | `global_chat_topic` | Everyone | `{topic}` |
 | `global_chat_background` | Everyone | `{background}` |
 | `global_chat_presence` | Everyone, whenever a stream opens or closes | `{users: [{id, username, display_name, avatar_file, avatar, username_color}], guestCount}`. `guestCount` is the number of distinct guest IP addresses. |
-| `comments` | Everyone | `data.type` is one of: `comment` (a new comment: `id`, `item_id`, `item_slug`, `parent_id`, `body` truncated to 500 characters, author fields, `files`, `xd_score`, `video_time`, `is_anon`, `anon_short_fingerprint`); `edit` (`comment_id`, `content`, and `item_id` except for edits caused by attachment removal); `delete` (`item_id`, `comment_id`); `poll_deleted` (`poll_id`, `comment_id`). |
+| `comments` | Everyone | `data.type` is one of: `comment` (a new comment: `id`, `item_id`, `item_slug`, `parent_id`, `body` truncated to 500 characters, author fields, `files`, `video_time`, `is_anon`, `anon_short_fingerprint`); `edit` (`comment_id`, `content`, and `item_id` except for edits caused by attachment removal); `delete` (`item_id`, `comment_id`); `poll_deleted` (`poll_id`, `comment_id`). |
 | `activity` | Clients allowed to see the item: public items, or the author, item owner and staff | A comment summary for the activity sidebar. Usually arrives **twice** per comment: a short version from a database trigger, then a full version with rating and `is_long`. De-duplicate by `id`. |
 | `warning` | The warned user | `{warning_id, reason}`. Live warnings also include `user_id`. |
 | `banned` | The banned user, IP or fingerprint | `{reason, expires, redirect: "/banned"}`. The stream closes right after. |

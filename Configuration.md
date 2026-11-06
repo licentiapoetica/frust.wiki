@@ -44,7 +44,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 | `main.invite_secret` | string | `YOUR_SECRET_HERE` | Secret mixed into invite tokens created through the Matrix `!invite` command. Also used as the IP hashing secret if neither `IP_HASH_SECRET` nor `main.ip_hash_secret` is set. Replace with a random value. |
 | `main.ip_hash_secret` | string | `""` | HMAC-SHA256 secret for hashing IPs. The `IP_HASH_SECRET` environment variable takes precedence and is the recommended place for it. If neither is set, `invite_secret` is used. Startup fails if no secret is available at all. |
 | `main.ip_hash_legacy_secrets` | list of strings | `[]` | Previous IP hash secrets. Only used to match bans hashed before a secret rotation, never to create new hashes. `invite_secret` is added automatically when a dedicated secret is set. |
-| `main.hide_comments_from_public` | boolean | `false` | If `true`, comments (and the comment-based xD score) are hidden from visitors who are not logged in. |
+| `main.hide_comments_from_public` | boolean | `false` | If `true`, comments are hidden from visitors who are not logged in. |
 | `main.guest_anonymize` | boolean | `false` | If `true`, visitors who are not logged in don't see usernames (taggers, favoriters and similar). |
 | `main.anon_anonymize` | boolean | `false` | Same as `guest_anonymize`, but for anonymous-access users. In practice this has no effect, because `anonymous_permissions.anonymize_users` always takes precedence (it has a built-in default of `false`). |
 | `main.timezone` | string | `UTC` | Sets the process `TZ` unless `TZ` is already set in the environment. |
@@ -133,7 +133,6 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.show_content_warning` | boolean | `true` | Show a content warning modal to visitors. |
 | `websrv.show_mime_picker` | boolean | `true` | Show the media type picker in the filter/excluded-tags dialog. |
 | `websrv.enable_item_title` | boolean | `true` | Enable item titles (upload form field and display). |
-| `websrv.enable_xd_score` | boolean | `false` | Show the "xD score" badge (computed from comments) on items and an xD top list on the ranking page. |
 | `websrv.enable_dynamic_thumbs` | boolean | `false` | In the main feed, show items with 5 or more favorites plus comments as larger thumbnails. |
 | `websrv.enable_autoplay` | boolean | `false` | Default autoplay setting for new users and guests. `false` gives new accounts autoplay disabled. Code default: `true`. |
 | `websrv.enable_swiping` | boolean | `true` | Default swipe-navigation setting for new users and guests. |

@@ -212,7 +212,7 @@ Compact id/mime/rating listing for timelines, 150 rows per call.
 Which grid page an item is on in a given listing context.
 
 - **Auth**: Public.
-- **Params** (query): `id` (or `slug`, `item`; required), `tag`, `hall`, `userHall`, `userHallOwner`, `user`, `mime` (falls back to the `mime` cookie), `fav=true`, `strict=1`, `min_xd`, `tagger`.
+- **Params** (query): `id` (or `slug`, `item`; required), `tag`, `hall`, `userHall`, `userHallOwner`, `user`, `mime` (falls back to the `mime` cookie), `fav=true`, `strict=1`, `tagger`.
 - **Response**: `{"success": true, "page": 3}`. On error or a missing id: `{"success": false, "page": 1}`.
 
 ### `PATCH /api/v2/items/:id/title`
@@ -307,7 +307,7 @@ Paginated items for a tag (or several), used by the tag feed view.
       "id": 12345, "title": null, "slug": "aB3dE5fG7hI", "mime": "image/jpeg", "dest": "3f2a...e1.jpg",
       "thumb": "/t/12345.webp", "username": "alice", "display_name": "alice", "username_color": null,
       "avatar": null, "avatar_file": null, "stamp": 1730000000, "tags": ["cat", "funny"],
-      "rating_tag_id": 1, "rating_class": "sfw", "xd_score": 12, "xd_tier": "...", "xd_label": "...",
+      "rating_tag_id": 1, "rating_class": "sfw",
       "width": 1024, "height": 768, "has_coverart": false, "target_subf0ck_slug": null
     }]
   }
@@ -325,7 +325,7 @@ A user's favorites as a paginated feed.
   ```json
   {"success": true, "user": "alice", "order": "desc", "total": 87, "offset": 0, "limit": 20, "hasMore": true, "items": [ ... ]}
   ```
-  Items are grid rows (`id`, `title`, `slug`, `stamp`, `visibility`, `mime`, `dest`, `username`, `tag`, `tag_id`, `rating_class`, `rating_label`, `xd_score`, `xd_tier`, `is_album`, `album_count`, `display_name`, ...). Hidden or missing: `{"success": false, "error": "not found", "items": [], "total": 0}`.
+  Items are grid rows (`id`, `title`, `slug`, `stamp`, `visibility`, `mime`, `dest`, `username`, `tag`, `tag_id`, `rating_class`, `rating_label`, `is_album`, `album_count`, `display_name`, ...). Hidden or missing: `{"success": false, "error": "not found", "items": [], "total": 0}`.
 - **Notes**: `order=asc` only reverses the current page; it does not page from the oldest item.
 
 ### `GET /api/v2/scroller/feed`
@@ -382,7 +382,7 @@ Personalized recommendations (based on the user's affinity data when logged in).
   {"success": true, "items": [{
     "id": 12345, "title": null, "slug": "aB3dE5fG7hI", "dest": "3f2a...e1.mp4", "mime": "video/mp4",
     "stamp": 1730000000, "username": "alice", "display_name": null, "username_color": null,
-    "has_coverart": false, "rating_class": "sfw", "xd_score": 12, "xd_tier": "...",
+    "has_coverart": false, "rating_class": "sfw",
     "personalized": true, "tags": ["cat"], "score": 4.2, "rank_score": 4.2
   }]}
   ```
@@ -421,7 +421,7 @@ Pick one random item matching the filters.
     "page": 1, "size": 52311, "stamp": 1730000000, "title": null
   }}
   ```
-  `items` is a single object (all item columns except `username`, `src` and `xd_score`). `slug` is `null` unless item slugs are enabled. YouTube items have `dest`/`url` = `yt:<videoId>`. Nothing found: `{"success": false, "items": []}`.
+  `items` is a single object (all item columns except `username` and `src`). `slug` is `null` unless item slugs are enabled. YouTube items have `dest`/`url` = `yt:<videoId>`. Nothing found: `{"success": false, "items": []}`.
 
 ### `GET /api/v2/random-pool`
 

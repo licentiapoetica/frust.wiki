@@ -242,7 +242,6 @@ Every preference below is a `PUT` to `/api/v2/settings/<name>` and requires **Lo
 | `PUT /api/v2/settings/hide_koepfe` | `hide_koepfe` (bool) | Hide the "Köpfe" background images (when the site enables them). |
 | `PUT /api/v2/settings/alternative_infobox` | `use_alternative_infobox` (bool) | Use the rich author block. Creates the `user_options` row if missing. |
 | `PUT /api/v2/settings/alternative_steuerung` | `use_alternative_steuerung` (bool) | Icon-only navigation. |
-| `PUT /api/v2/settings/min_xd_score` | `min_xd_score` (int 0–999) | Hide items below this xD score. Out of range gives `400`. |
 | `PUT /api/v2/settings/ruffle` | `ruffle_background` (bool), `ruffle_volume` (float 0–1, optional) | Flash (Ruffle) player settings. `ruffle_background` is always written, so leaving it out resets it to `false`. Bad volume gives `400`. |
 | `PUT /api/v2/settings/font` | `font` (string, optional) | Must be the exact filename of a `.ttf`, `.otf`, `.woff` or `.woff2` file in the fonts directory (`400 Invalid font selection` otherwise). Empty or missing resets to the default. |
 | `PUT /api/v2/settings/language` | `language`: `en`, `de`, `nl`, `zange`, or empty/`null` for the site default | `403` when `websrv.allow_language_change` is `false`. `400 Unsupported language` for other values. |
