@@ -363,6 +363,8 @@ Closes a report.
 
 ## Invites
 
+Unused invite tokens expire 7 days after they were created, whoever made them: registration refuses them and an hourly job deletes them. An approved invite request whose token expires is set to `revoked` (without a notification).
+
 ### `GET /api/v2/admin/tokens`
 
 Lists invite tokens.

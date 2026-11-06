@@ -409,7 +409,7 @@ Older variants of the endpoints above that only handle type `discord`. All requi
 
 ## Invites
 
-Registered users who meet the activity criteria can create invite tokens for registration. All three endpoints return `403 {"success":false,"msg":"Invite system is disabled"}` when `websrv.enable_user_invites` is `false`. The criteria are set in `websrv.invite_criteria` (defaults: 150 uploads, 30 days account age, 66 comments, 200 tag assignments). Each user gets `websrv.user_invite_slots` slots (default 2). A slot is used up when someone registers with a token, and it frees up again 30 days after that use. Admins skip both the criteria and the slot limit.
+Registered users who meet the activity criteria can create invite tokens for registration. All three endpoints return `403 {"success":false,"msg":"Invite system is disabled"}` when `websrv.enable_user_invites` is `false`. The criteria are set in `websrv.invite_criteria` (defaults: 150 uploads, 30 days account age, 66 comments, 200 tag assignments). Each user gets `websrv.user_invite_slots` slots (default 2). A slot is used up when someone registers with a token, and it frees up again 30 days after that use. Admins skip both the criteria and the slot limit. A token nobody registers with expires 7 days after it was created: registration refuses it from then on, and an hourly job deletes it (an approved invite request whose token expires becomes `revoked`).
 
 ### `GET /api/v2/settings/invites`
 
@@ -419,9 +419,9 @@ Registered users who meet the activity criteria can create invite tokens for reg
   {"success":true,"is_admin":false,"eligible":false,
    "criteria":{"uploads":{"current":12,"required":150,"met":false},"age_days":{...},"comments":{...},"tags":{...}},
    "tokens":[{"id":7,"token":"9F2C...","is_used":false,"used_at":null,"created_at":1761900000,"used_by_name":null}],
-   "slots_total":2,"slots_consumed":0,"slots_available":2,"refresh_days":30}
+   "slots_total":2,"slots_consumed":0,"slots_available":2,"refresh_days":30,"expire_days":7}
   ```
-  For admins, `criteria` and the `slots_*` fields are `null`.
+  For admins, `criteria` and the `slots_*` fields are `null`. `expire_days` is how long an unused token stays valid after `created_at`.
 
 ### `POST /api/v2/settings/invites/create`
 

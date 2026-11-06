@@ -439,7 +439,7 @@ Level 100.
 
 ### `!invite` (Matrix)
 
-Creates a registration invite token for your Matrix account and sends it by DM together with the link `<site>/register?token=<TOKEN>`. Each Matrix account gets **one** token, ever. A second `!invite` answers `You have already generated an invite token.` The command doesn't check `open_registration` or the invite settings.
+Creates a registration invite token for your Matrix account and sends it by DM together with the link `<site>/register?token=<TOKEN>`. Each Matrix account gets **one** token. A second `!invite` answers `You have already generated an invite token.` An unused token expires after 7 days and is deleted, after which `!invite` hands out a new one. The command doesn't check `open_registration` or the invite settings.
 
 ### `!level <name>` and `!self`
 
