@@ -21,6 +21,7 @@ See [[API]] for authentication, CSRF and error format.
 - [Emojis and sticker packs](#emojis-and-sticker-packs)
 - [Meme templates](#meme-templates)
 - [Koepfe](#koepfe)
+- [Fonts](#fonts)
 - [Word filter](#word-filter)
 - [NSFP tags](#nsfp-tags)
 - [Site settings and texts](#site-settings-and-texts)
@@ -776,6 +777,29 @@ Uploads a Koepfe image. *Bypass.*
 - **Params:** `filename` (string, required. No `/` or `..`.)
 - **Response:** `{"success":true}`. Errors return 500 `{"success":false,"msg":"..."}`.
 
+## Fonts
+
+Website fonts offered in Settings → Website Font and for the navbar brand text. Built-in ones live in `public/s/fonts-builtin`, uploaded ones in `cfg.paths.fonts` (`public/s/fonts`, or `<STORAGE_DIR>/fonts`); both are served from `/s/fonts/`, and an uploaded file with the same name as a built-in one replaces it. Files named `<Family>-<Weight>.<ext>` (`Inter-Bold.woff2`) form one family. The manager page is `GET /admin/fonts`.
+
+### `POST /admin/fonts/upload`
+
+Uploads one or more font files. *Bypass.*
+
+- **Auth:** Admin (session check in the handler, 401 JSON)
+- **Params:** `multipart/form-data`: `file` (one or more; ttf, otf, woff or woff2, at most 50 MB together), `family` (optional), `weight` (optional, `100`–`900`, only used for a single file). CSRF token in the `X-CSRF-Token` header or the `csrf_token` field; `back` works as for `/admin/brand_image/upload`.
+- **Response:** `{"success":true,"files":["Inter-Bold.woff2"],"msg":"Font uploaded: Inter-Bold.woff2"}`. Errors: 400 (not a font, no usable family name), 409 (the file exists, or the family already has that weight in another file).
+- **Notes:**
+  - The type is judged by the file's first bytes, not its name; font collections (`.ttc`) are refused.
+  - Stored as `<Family>-<WeightName>.<ext>`: family and weight from the form, else from the uploaded file name. Family names keep only `A-Z a-z 0-9 _ -`.
+  - All files are checked before any is written. Audited as `upload_font`.
+
+### `POST /admin/fonts/delete`
+
+- **Auth:** Admin. Normal CSRF check; `back` works as above.
+- **Params:** `file` (an uploaded font's file name; built-in fonts can't be deleted)
+- **Response:** `{"success":true,"msg":"Font deleted: Inter-Bold.woff2"}`
+- **Notes:** users and the brand text still set to the font fall back to the default font. Audited as `delete_font`.
+
 ## Word filter
 
 Text replacements applied to user content.
@@ -996,6 +1020,7 @@ These routes render HTML for the staff UI and are not meant as an API.
 - `GET /admin/emojis`: emoji and sticker pack manager. Admin.
 - `GET /admin/memes`: meme template manager. Admin.
 - `GET /admin/koepfe`: Koepfe manager. Admin.
+- `GET /admin/fonts`: font manager. Admin. `GET /admin/fonts/preview.css` holds an `@font-face` and a sample class per family for it.
 - `GET /admin/wordfilter`: word filter manager. Admin.
 - `GET /admin/nsfp`: NSFP tag manager. Admin.
 - `GET /admin/approve`, `GET /admin/deny`: legacy redirects to `/mod/approve`, keeping `?id=` if given. Moderator. The `deny` redirect with an id points to `/mod/deny?id=`, which only exists as POST.

@@ -121,7 +121,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.description` | string | `Example Description` | Default meta description of pages. Code default: `The webs dumpster`. |
 | `websrv.themes` | list of strings | `[amoled]` | Themes users can pick from. The first entry is the fallback for unknown theme names. |
 | `websrv.theme` | string | `amoled` | Default theme. Code default: `f0ck`. |
-| `websrv.default_font` | string | `""` | File name of a font in the fonts directory (`/s/fonts/`) used as the default font. Empty means the theme font. |
+| `websrv.default_font` | string | `""` | File name of a font in the fonts directory (`/s/fonts/`) used as the default font. Empty means the theme font. Fonts can be uploaded in the admin panel (Tools → Fonts). |
 | `websrv.default_layout` | string | `legacy` | Default item page layout: `legacy` or `modern`. Any value other than `legacy` means modern. Code default: `modern`. |
 | `websrv.custom_favicon` | string | `/s/img/favicon.gif` | Favicon URL (also the PWA manifest icon). Empty means `/s/img/favicon.gif`. A favicon uploaded in the admin panel (Branding) takes precedence until it is removed there. |
 | `websrv.custom_brand_image` | string or list | `[]` | Navbar logo image URL(s). Only the initial value: once a brand image is set in the admin panel (`brand_image_url` site setting), that takes precedence. |
