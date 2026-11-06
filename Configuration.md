@@ -202,6 +202,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.swf_thumb` | string | `/s/img/swf.png` | Thumbnail image for SWF items. Paths starting with `/` are relative to `public/`. |
 | `websrv.enable_archive` | boolean | `true` | Allow archive uploads (any `application/*` type in `mimes` other than swf and pdf). `false` rejects them. |
 | `websrv.archive_thumb` | string | `/s/img/archive.webp` | Thumbnail image for archive items. |
+| `websrv.require_video_sound` | boolean | `false` | Reject video uploads that have no sound: no audio track, or one that is silent throughout (peak level at or below -90 dB). Applies to web uploads (album files included), URL uploads, 4chan rehosts and bot uploads; the upload fails with "This video has no sound." YouTube embeds are not checked. |
 | `websrv.enable_cleanup` | boolean | `false` | Make the admin cleanup tool (`/admin/cleanup`, purges items uploaded in a date range) available. `false` disables it entirely. Otherwise it is switched on in the admin panel, and this value is the default until that is done. |
 | `websrv.cleanup_timeframe_days` | integer | `30` | Not read by the current code. |
 | `websrv.ban_video` | string | `""` | Not read by the current code. |
@@ -337,6 +338,7 @@ Keys under `main` and `clients` that are missing from the example are listed in 
 |---|---|---|---|
 | `websrv.passkey_rp_id` | string | `main.url.domain` | WebAuthn relying-party ID for passkeys. |
 | `websrv.passkey_extra_origins` | list of strings | none | Additional origins accepted for passkey ceremonies (besides `https://<rpId>` and localhost). |
+| `websrv.albums_enabled` | boolean | `true` | Album uploads (several files as one post). `false` removes the Album tab and the album/separate-posts choice from the upload form, lets the file picker take several files only in shitpost mode (as separate posts), and makes the upload API reject album uploads with `403 Albums are disabled`. Existing albums stay viewable. |
 | `websrv.max_album_items` | integer | `100` | Maximum files in one album upload. `websrv.max_album_images` is an alias. |
 | `websrv.domain` | string | none | Used as the suffix of the item `title` field and in the Telegram channel display of item data. The HTML `<title>` uses `main.url.domain` instead. |
 | `websrv.debug` | boolean | `false` | Extra logging for metadata extraction and reverse geocoding. |
