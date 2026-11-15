@@ -103,7 +103,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `allowedModes` | list of strings | `[sfw, nsfw, untagged, all, nsfl]` | Content modes, indexed by mode number (0 = sfw, 1 = nsfw, 2 = untagged, 3 = all, 4 = nsfl). A request to switch to a mode whose index has no entry is ignored. Keep the order. |
 | `allowedMimes` | list of strings | `[audio, image, video, application/x-shockwave-flash, ...]` | Upload allow-list. An entry without `/` (e.g. `image`) allows every `image/*` type in `mimes`, and an entry with `/` allows that exact type. The guest scroller uses the `video`/`image`/`audio` entries. |
 | `nsfl_tag_id` | integer | `4` | Tag ID of the NSFL rating tag (the seed script creates `nsfl` as tag 4). Code default: `3`. |
-| `nsfp` | list of integers | `[2, 3, 4]` | "Not safe for public" tag IDs. Items with these tags are hidden from visitors who are not logged in and from anonymous users. Rating tags (2 = NSFW, `nsfl_tag_id`) are exempted where `public_nsfw` or `anonymous_permissions.allowed_modes` permit them. Can be overridden in the admin panel (`nsfp` site setting). |
+| `nsfp` | list of integers | `[2, 3, 4]` | "Not safe for public" tag IDs. Items with these tags are hidden from visitors who are not logged in and from anonymous users; their direct media URLs (`/b/`, `/t/`, `/ca/`) answer `403` for them (under `private_society` guests get the gate's `502`). Rating tags (2 = NSFW, `nsfl_tag_id`) are exempted where `public_nsfw` or `anonymous_permissions.allowed_modes` permit them. Can be overridden in the admin panel (`nsfp` site setting). |
 
 ## websrv
 
