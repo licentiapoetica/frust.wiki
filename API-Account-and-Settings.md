@@ -316,6 +316,16 @@ Turns off password login (a passkey-only account).
 - **Response**: `{"success":true,"msg":"Password login disabled. Use your passkey to sign in."}`. Errors: `400` (already disabled, or no passkey registered yet) and `401 Incorrect current password`.
 - **Notes**: Deletes all other sessions. Setting a password with `PUT /password` turns password login back on.
 
+
+### `POST /api/v2/settings/account/delete`
+
+Deletes the caller's own account, the same way an admin's delete does: uploads, comments, tags and halls move to the `deleted_user` ghost; profile, avatar and banner files, email, passkeys, sessions, favourites, notifications and settings are removed.
+
+- **Auth**: Registered. Admins are refused (403).
+- **Params**: `confirm` (required, truthy), `current_password` (accounts with a password). Passkey-only accounts confirm with a passkey first; without it the answer is `403 {"success":false,"reauth":"passkey"}`.
+- **Response**: `{"success":true,"msg":"Your account was deleted.","redirect":"/"}` and the session cookie is cleared. A plain form post is answered with a 303 to `/`. Errors: 400 (not confirmed, password missing), 401 (wrong password).
+- **Notes**: written to the audit log as `self_delete_user` without the name.
+
 ### `GET /api/v2/settings/passkeys`
 
 Lists the user's passkeys.
