@@ -322,8 +322,8 @@ Turns off password login (a passkey-only account).
 Deletes the caller's own account, the same way an admin's delete does: uploads, comments, tags and halls move to the `deleted_user` ghost; profile, avatar and banner files, email, passkeys, sessions, favourites, notifications and settings are removed.
 
 - **Auth**: Registered. Admins are refused (403).
-- **Params**: `confirm` (required, truthy), `current_password` (accounts with a password). Passkey-only accounts confirm with a passkey first; without it the answer is `403 {"success":false,"reauth":"passkey"}`.
-- **Response**: `{"success":true,"msg":"Your account was deleted.","redirect":"/"}` and the session cookie is cleared. A plain form post is answered with a 303 to `/`. Errors: 400 (not confirmed, password missing), 401 (wrong password).
+- **Params**: `confirm` (required, truthy), `confirm_username` (required, the caller's own username typed out), `current_password` (accounts with a password). Passkey-only accounts confirm with a passkey first; without it the answer is `403 {"success":false,"reauth":"passkey"}`.
+- **Response**: `{"success":true,"msg":"Your account was deleted.","redirect":"/"}` and the session cookie is cleared. A plain form post is answered with a 303 to `/`. Errors: 400 (not confirmed, wrong username, password missing), 401 (wrong password).
 - **Notes**: written to the audit log as `self_delete_user` without the name.
 
 ### `GET /api/v2/settings/passkeys`
