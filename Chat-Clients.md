@@ -2,7 +2,7 @@
 
 f0ckm can connect to chat networks as a bot. The bot lets people post links and files from a chat to the site, answers with item info when someone pastes a link to your site, links chat accounts to website profiles, and gives admins a few maintenance commands. It can also post a message to a chat room when a new item goes public.
 
-Four networks are supported: **IRC**, **Telegram**, **Matrix** and **Slack**. Discord has no bot, only an outgoing webhook for upload notices.
+Three networks are supported: **IRC**, **Telegram** and **Matrix**. Discord has no bot, only an outgoing webhook for upload notices.
 
 The bots run inside the f0ckm server process (`server/src/bot/`). There is no separate service to install.
 
@@ -14,7 +14,6 @@ The bots run inside the f0ckm server process (`server/src/bot/`). There is no se
   - [IRC](#irc)
   - [Telegram](#telegram)
   - [Matrix](#matrix)
-  - [Slack](#slack)
   - [Discord (webhook only)](#discord-webhook-only)
 - [Uploading from chat](#uploading-from-chat)
   - [When an upload is triggered](#when-an-upload-is-triggered)
@@ -55,7 +54,7 @@ admins:
 
 ### Startup
 
-At startup the server walks the `clients` list. Every entry with `enabled: true` and a known `type` (`irc`, `tg`, `matrix`, `slack`) gets its own background task. An enabled entry with any other `type` is skipped with `[BOT] not supported client: <type>` in the log. If no client is enabled, the log says `[BOT] no chat clients enabled` and nothing else happens.
+At startup the server walks the `clients` list. Every entry with `enabled: true` and a known `type` (`irc`, `tg`, `matrix`) gets its own background task. An enabled entry with any other `type` is skipped with `[BOT] not supported client: <type>` in the log. If no client is enabled, the log says `[BOT] no chat clients enabled` and nothing else happens.
 
 You can list several entries of the same type, for example two IRC networks. Each one starts its own connection. Settings that the web side reads from "the" client of a type (`upload_channel_id`, `notification_channel_id`, the Telegram token for sticker imports, the account-linking section on `/settings`) always come from the **first** entry of that type.
 
@@ -70,7 +69,6 @@ Each client keeps itself connected. When a connection fails or drops, it waits a
 | IRC | TCP or TLS socket. Sends its own `PING` after 3 minutes of silence and reconnects if nothing comes back. |
 | Telegram | Bot API long polling (`getUpdates`, 25 s timeout). Only `message` updates are requested. |
 | Matrix | Client-server API `/sync` long polling (30 s timeout). |
-| Slack | Socket Mode websocket (`apps.connections.open`). Sends are done with the Web API. |
 
 ### From chat message to action
 
@@ -104,7 +102,6 @@ Telegram messages that carry a file (photo, video, audio, document) are an excep
 | IRC | Nothing is filtered. CTCP `VERSION` and `PING` are answered instead of being treated as messages. |
 | Telegram | Messages older than 10 seconds (so a backlog after downtime is dropped), duplicates, and every update type other than `message` (no edited messages, no channel posts). |
 | Matrix | The bot's own messages, messages older than 60 seconds, everything from the first sync after the server starts (reconnects resume where they left off), and every message type except `m.text`, `m.notice` and `m.emote`. Images and videos posted directly are not delivered; reply to them instead (see [Uploading from chat](#uploading-from-chat)). |
-| Slack | Messages from bots, edits, deletions, joins and every other message subtype. |
 
 ## Setting up each network
 
@@ -213,33 +210,6 @@ Behaviour on Matrix:
 - **DMs:** `!link` and `!invite` answers are sent privately. Each one creates a new direct room and invites you to it.
 - **Outgoing text:** `*italic*` and `**bold**` are turned into HTML. The text is HTML-escaped first, so user-supplied text can't inject markup. On rate limiting the request is retried once after the delay the server asks for (at most 30 s).
 
-### Slack
-
-```yaml
-  - type: slack
-    enabled: true
-    token: "xoxb-..."      # bot token
-    appToken: "xapp-..."   # app-level token for Socket Mode
-```
-
-The old RTM API is retired, so the bot uses Socket Mode. It needs no public URL.
-
-1. Create an app at <https://api.slack.com/apps>.
-2. *Socket Mode*: enable it, and create an app-level token with the `connections:write` scope. That is `appToken`.
-3. *OAuth & Permissions* → bot token scopes: `chat:write`, `channels:read`, `users:read`. Add `groups:read` if the bot should see private channel names.
-4. *Event Subscriptions*: enable, and subscribe to the bot events `message.channels` and `message.groups` (add `message.im` for direct messages).
-5. Install the app to the workspace. The bot user OAuth token is `token`.
-6. Invite the bot into channels with `/invite @yourbot`.
-
-Both tokens are required. If one is missing, the client logs `[slack] token and appToken (Socket Mode) are required` and stops.
-
-Behaviour on Slack:
-
-- Channel names (`conversations.info`) and user names (`users.info`) are looked up once and cached. If a lookup fails, the raw ID is used. The channel name has no `#`.
-- The user's `account` is the Slack user name, `nick` is the real name.
-- Every Socket Mode envelope is acknowledged immediately.
-- **Outgoing text:** messages with more than one line are sent inside a code block. Messages over 40,000 characters are not sent.
-
 ### Discord (webhook only)
 
 There is no Discord bot. You can get an upload notice in a Discord channel through a webhook:
@@ -267,7 +237,6 @@ Whether it actually uploads depends on the network:
 | Network | Uploads | Rating and tags | Account link |
 |---|---|---|---|
 | IRC | Every link posted in a channel whose name contains `main.upload_channel_keyword` (default `w0bm`, case-insensitive). Anywhere else, only with `!w <link>`. | Same rules as a web upload (see [Required rating and tags](#required-rating-and-tags)). Tags only after `-t`. | Not used. The item is stored under the IRC nick. |
-| Slack | Every link in a channel whose name contains `main.upload_channel_keyword`. Anywhere else, only with `!w <link>`. | Not supported. Items arrive untagged. | Not used. Stored under the Slack real name. |
 | Telegram | Only with `!w`: in the message text, in a file's caption, or as a reply to a message with a file or links. Also **any forwarded message** with links or a file, and the remaining files of an album started with `!w`. | With `!w`: same rules as a web upload. Forwarded messages and the rest of an album are uploaded without tags. | Required for `!w`. Forwarded messages from unlinked users are uploaded under their Telegram username. |
 | Matrix | Only with `!w`: with links in the same message, or as a reply to a message with a file or links. Only in `upload_channel_id` if that is set. | Same rules as a web upload. | Required. |
 
@@ -286,7 +255,7 @@ Chat uploads on IRC, Telegram and Matrix follow the same rules as an upload on t
 
 - The rules are read for every message, so changes in the admin panel or `config.yaml` apply at once.
 - On IRC they apply to every upload, including links in upload channels. With no requirement left (shitpost mode, no rating or tag minimum), a plain link uploads as before.
-- They don't apply to Slack uploads or to Telegram forwards and the rest of an album, which arrive untagged.
+- They don't apply to Telegram forwards and the rest of an album, which arrive untagged.
 - `sfw`, `nsfw` and `nsfl` written as tags don't count as tags. The rating comes only from the flag.
 - `!help` shows the current requirements.
 
@@ -316,8 +285,6 @@ Errors the bot answers with (the usage part shows the current requirements):
 | `at least N tags required (got M): …` | Too few tags. |
 | `You must link your account to use this command. Go to <site>/settings …` | No linked website account (see [Linking chat accounts](#linking-chat-accounts)). |
 | `You can only !w your own messages in this room.` | Matrix reply to someone else's message outside the upload room. |
-
-On Slack, `!w <link>` only forces the upload. Rating and tag flags are ignored.
 
 ### What happens during an upload
 
@@ -443,7 +410,7 @@ Creates a registration invite token for your Matrix account and sends it by DM t
 
 ### `!level <name>` and `!self`
 
-`!self` is the easiest way to find the prefix to put into `admins`. `!level` looks the name up in the bot's user cache: the IRC nick, the Telegram username (or first name for users without one), or the Slack user ID. On Matrix there is no cache, so it always reports level 0.
+`!self` is the easiest way to find the prefix to put into `admins`. `!level` looks the name up in the bot's user cache: the IRC nick, or the Telegram username (or first name for users without one). On Matrix there is no cache, so it always reports level 0.
 
 ## Linking chat accounts
 
@@ -475,8 +442,6 @@ admins:
     level: 100
   - prefix: "@alice:example.org!@alice:example.org"  # Matrix
     level: 100
-  - prefix: "alice!U0123ABCD@Slack"             # Slack
-    level: 20
 ```
 
 The prefix must match **exactly**. Users not in the list have level 0. The prefix formats are:
@@ -486,7 +451,6 @@ The prefix must match **exactly**. Users not in the list have level 0. The prefi
 | IRC | `nick!user@host@<network>`, where `<network>` is the client's `network` key. A different nick or host gives a different prefix, so use a services cloak or vhost. |
 | Telegram | `username!numericid@Telegram` (`undefined!numericid@Telegram` for users without a username). |
 | Matrix | `@user:server!@user:server` |
-| Slack | `username!USERID@Slack` |
 
 Send `!self` to see your exact prefix. The list is read on every message, so changes to `admins` apply without a restart.
 
@@ -517,13 +481,13 @@ Website admins and moderators are managed in the database and have no effect in 
 
 The bot writes its replies with simple tags. Each client converts them:
 
-| Tag | IRC | Telegram | Matrix | Slack |
-|---|---|---|---|---|
-| `[b]…[/b]` | bold (`^B`) | `<b>` | `**…**` → `<b>` | `*…*` |
-| `[i]…[/i]` | italic (`^]`) | `<i>` | `*…*` → `<i>` | `_…_` |
-| `[color=red]…[/color]` | mIRC colour (white, black, navy, green, red, brown, purple, orange, yellow, lightgreen, teal, cyan, blue, magenta, gray, lightgray) | colour dropped | colour dropped | colour dropped |
-| `[pre]…[/pre]` | kept as text | `<pre>` | kept as text | kept as text |
-| `[s]…[/s]` | kept as text | kept as text | kept as text | `~…~` |
+| Tag | IRC | Telegram | Matrix |
+|---|---|---|---|
+| `[b]…[/b]` | bold (`^B`) | `<b>` | `**…**` → `<b>` |
+| `[i]…[/i]` | italic (`^]`) | `<i>` | `*…*` → `<i>` |
+| `[color=red]…[/color]` | mIRC colour (white, black, navy, green, red, brown, purple, orange, yellow, lightgreen, teal, cyan, blue, magenta, gray, lightgray) | colour dropped | colour dropped |
+| `[pre]…[/pre]` | kept as text | `<pre>` | kept as text |
+| `[s]…[/s]` | kept as text | kept as text | kept as text |
 
 Telegram replies are HTML-escaped before the tags are converted. Matrix replies are HTML-escaped before `*`/`**` are converted.
 
@@ -532,7 +496,7 @@ Telegram replies are HTML-escaped before the tags are converted. Matrix replies 
 | Limit | Value |
 |---|---|
 | Ignored if older than | Telegram 10 s, Matrix 60 s |
-| Outgoing message length | IRC: under 5 lines, split into 400-byte chunks. Telegram: 2048 characters. Slack: 40,000 characters. |
+| Outgoing message length | IRC: under 5 lines, split into 400-byte chunks. Telegram: 2048 characters. |
 | Upload size | `main.maxfilesize` (150 MiB if missing or 0); above level 50 × `main.adminmultiplier`. |
 | Telegram file size | 20 MB (Bot API limit) |
 | yt-dlp timeouts | 3 min metadata probe, 30 min download |
@@ -547,7 +511,7 @@ Telegram replies are HTML-escaped before the tags are converted. Matrix replies 
 | `clients` | The client list. See [Configuration](Configuration#clients). |
 | `admins` | Chat permission levels. |
 | `main.trigger` | Upload command word (default `!w`). |
-| `main.upload_channel_keyword` | IRC/Slack channels whose links are uploaded automatically (default `w0bm`; on IRC only with the required rating and tags). |
+| `main.upload_channel_keyword` | IRC channels whose links are uploaded automatically (default `w0bm`, only with the required rating and tags). |
 | `main.url.full` | Links in replies. `http://` is rewritten to `https://` in item info replies. |
 | `enable_item_slugs` | Links use the item slug instead of the ID. |
 | `main.url.domain` | Links to this domain are never uploaded. |
@@ -574,7 +538,7 @@ Telegram replies are HTML-escaped before the tags are converted. Matrix replies 
 
 **Matrix: posting a video does nothing.** Expected. Reply to it with `!w -sfw -t …`.
 
-**IRC/Slack: links aren't uploaded.** The channel name has to contain `main.upload_channel_keyword`. Otherwise use `!w <link>`. On IRC the message also needs what the site requires (see [Required rating and tags](#required-rating-and-tags)).
+**IRC: links aren't uploaded.** The channel name has to contain `main.upload_channel_keyword`. Otherwise use `!w <link>`. The message also needs what the site requires (see [Required rating and tags](#required-rating-and-tags)).
 
 **Every upload says "too large".** Compare the file with `!f0ck limit`. The limit is `main.maxfilesize` (150 MiB when unset), times `main.adminmultiplier` above level 50.
 

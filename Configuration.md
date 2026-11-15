@@ -243,13 +243,13 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 
 ## clients
 
-A list of chat bot connections. Only entries with `enabled: true` are started, and only at server start, so restart after changing them. An enabled entry with an unsupported `type` is skipped with an error in the log. Supported types: `tg`, `matrix`, `irc`, `slack`. Several entries of one type are allowed (for example two IRC networks); per-type settings read by the website come from the first entry of that type.
+A list of chat bot connections. Only entries with `enabled: true` are started, and only at server start, so restart after changing them. An enabled entry with an unsupported `type` is skipped with an error in the log. Supported types: `tg`, `matrix`, `irc`. Several entries of one type are allowed (for example two IRC networks); per-type settings read by the website come from the first entry of that type.
 
 Setup steps per network, upload triggers, commands, account linking and permissions are on [[Chat clients|Chat-Clients]].
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `clients[].type` | string | `tg` / `matrix` / `irc` / `slack` | Client type. |
+| `clients[].type` | string | `tg` / `matrix` / `irc` | Client type. |
 | `clients[].enabled` | boolean | `false` | Start this client. The `tg` and `matrix` flags also show the account-linking options in the UI. |
 | `clients[type=tg].token` | string | `""` | Telegram bot token. Also used for importing Telegram sticker packs. |
 | `clients[type=tg].pollrate` | integer (ms) | `1001` | Pause after a failed poll (at least the 5 s reconnect backoff). Updates themselves are fetched by long polling. Code default: 1000. |
@@ -270,8 +270,6 @@ Setup steps per network, upload triggers, commands, account linking and permissi
 | `clients[type=irc].password` | string | `""` | Password. |
 | `clients[type=irc].realname` | string | `bot` | Real name. |
 | `clients[type=irc].channels` | list of strings | `["#example"]` | Channels to join. |
-| `clients[type=slack].token` | string | `""` | Bot token (`xoxb-…`). Scopes `chat:write`, `channels:read`, `users:read`; event subscriptions `message.channels`, `message.groups`. |
-| `clients[type=slack].appToken` | string | `""` | App-level token (`xapp-…`, scope `connections:write`) for Socket Mode. |
 | `clients[type=discord].webhook_url` | string | none | *Not in example config.* Discord webhook that gets a message for new public uploads. Add an entry `{type: discord, enabled: false, webhook_url: ...}`. Keep `enabled: false`: there is no Discord client, and the webhook is used either way. |
 
 ## sql
@@ -292,7 +290,7 @@ The `sql` object is passed straight to the [postgres.js](https://github.com/pors
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `admins` | list of objects | `[{}]` | Chat bot privileges. Each entry is `{prefix, level}`. A chat user whose prefix matches exactly (IRC `nick!user@host@<network>`, Telegram `username!id@Telegram`, Matrix `@u:server!@u:server`, Slack `name!USERID@Slack`; send `!self` to the bot to see yours) gets `level`, everyone else 0. Above 10: `!w` others' Matrix messages; above 50: `adminmultiplier` on bot uploads; 100: the maintenance commands. Read on every message, no restart needed. Website admins are managed in the database, not here. See [Chat clients](Chat-Clients#permissions-and-levels). |
+| `admins` | list of objects | `[{}]` | Chat bot privileges. Each entry is `{prefix, level}`. A chat user whose prefix matches exactly (IRC `nick!user@host@<network>`, Telegram `username!id@Telegram`, Matrix `@u:server!@u:server`; send `!self` to the bot to see yours) gets `level`, everyone else 0. Above 10: `!w` others' Matrix messages; above 50: `adminmultiplier` on bot uploads; 100: the maintenance commands. Read on every message, no restart needed. Website admins are managed in the database, not here. See [Chat clients](Chat-Clients#permissions-and-levels). |
 
 ## mimes
 
