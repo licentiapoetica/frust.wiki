@@ -411,6 +411,26 @@ Approves a pending request. This generates a token and notifies the requester.
 - **Response:** `{"success":true}`. Returns 400 or 404 as for approve.
 - **Notes:** sends an `invite_denied` notification.
 
+### Account applications
+
+With registration closed and applications on (`registration_applications`), `POST /register` without a `token` takes `application` (the message, 20 to 1000 characters) and optionally `email`, and stores an application instead of an account. Admins get an `account_application` notification and review them on `/admin/applications`. The applicant logs in with the chosen name and password to see the state ("still under review" / "declined"). Per IP: one pending application, and 7 days pause after a declined one. Decided applications are deleted after 30 days, unanswered ones after 90.
+
+### `POST /api/v2/admin/applications/approve`
+
+Creates the account with the name, password and email of a pending application.
+
+- **Auth:** Admin
+- **Params:** `id` (int, required)
+- **Response:** `{"success":true,"msg":"Approved: the account Name exists now."}`, otherwise `{"success":false,"msg":"..."}` (missing id, already answered, or the name or email is used by an account by now).
+- **Notes:** mails the applicant when an address was given and SMTP is set up.
+
+### `POST /api/v2/admin/applications/deny`
+
+- **Auth:** Admin
+- **Params:** `id` (int, required)
+- **Response:** `{"success":true,"msg":"Application declined."}`, otherwise `{"success":false,"msg":"..."}`.
+- **Notes:** mails the applicant as for approve.
+
 ## Approval queue and trash
 
 Uploads wait in the queue as `active=false, is_deleted=false` while manual approval is on. Denied or deleted items are soft-deleted (`is_deleted=true`) and sit in the trash until they are purged.
