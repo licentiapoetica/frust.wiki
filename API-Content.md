@@ -58,7 +58,8 @@ The main upload endpoint (`src/upload_handler.mjs`). It accepts one file, severa
 | `title` | string | Optional, trimmed, max 500 characters. |
 | `comment` | string | Optional first comment, posted as the uploader (word filter applied). Max `cfg.main.comment_max_length` if set. Ignored when `cfg.enable_comments === false`. |
 | `visibility` | `public`\|`0`, `unlisted`\|`1`, `private`\|`2` | Optional. Also accepted as the `X-Upload-Visibility` header (header wins). Default: the user's `default_upload_visibility` preference, else `cfg.default_upload_visibility` (or `cfg.websrv.default_upload_visibility`), else `0`. Ignored (forced to the system default) when `cfg.allow_user_upload_visibility === false`; always `0` when `cfg.enable_private_uploads === false`. |
-| `expiry` / `expires_at` | string | Optional auto-delete time. Also accepted as `X-Upload-Expiry` header. Values: `30m`/`30minutes`/`1800`, `1h`/`1hour`/`3600`, `24h`/`1day`/`86400`, `1w`/`7days`/`604800`, `1m`/`30days`/`2592000`, `permanent`/`never`/`0`, any other number of seconds, or an absolute Unix timestamp (> 2000000000). Ignored when `cfg.enable_expiring_uploads === false`. |
+| `expiry` / `expires_at` | string | Optional auto-delete time. Also accepted as `X-Upload-Expiry` header. Values: `30m`/`30minutes`/`1800`, `1h`/`1hour`/`3600`, `24h`/`1day`/`86400`, `1w`/`7days`/`604800`, `1m`/`30days`/`2592000`, `permanent`/`never`/`0`, any other number of seconds (at least 60), or an absolute Unix timestamp (> 2000000000). `custom` takes `expiry_amount` (a positive number, decimals allowed) and `expiry_unit` (`minutes`, `hours`, `days`, `weeks`; default `minutes`), at least 1 minute, at most 10 years; a missing or invalid amount is `400 Enter a custom expiration (at least 1 minute)`. Ignored when `cfg.enable_expiring_uploads === false`. |
+| `burn_after_read` | `true`\|`1`\|`on` | Burn after read: only the first person to open the item (its page or the file's direct URL) sees it. The uploader, admins and moderators don't count; bots and link previews (Discord, Telegram, ...), prefetches and `HEAD` requests can't open it. Only that viewer (recognised by a `f0ck_burn` cookie) gets the files, and the item is deleted the moment every byte of its files has been sent to them (a video's range requests add up to one viewing), or after 60 seconds without a request from them (closed tab, YouTube embed, never played). Everyone else gets a 404. The upload is made at least unlisted. Also accepted as the `X-Upload-Burn` header. Ignored when `cfg.enable_expiring_uploads === false`. The response has `"burn_after_read": true`. |
 | `is_oc` | `true`\|`1` | Marks the item as original content and adds the tags `oc` and `original content`. |
 | `is_album` | `true`\|`1` | Force album mode. Album mode is also chosen automatically when more than one file/URL is sent (unless `is_shitpost`). Max items: `cfg.websrv.max_album_items` (default 100). With `cfg.websrv.albums_enabled === false` an album upload (this flag, or several files/URLs without `is_shitpost`) fails with `403 Albums are disabled`. |
 | `is_shitpost` | `true`\|`1` | Shitpost mode (single item only): rating optional unless `cfg.websrv.shitpost_require_rating`; tag minimum is `cfg.websrv.shitpost_min_tags` (default 0). Forced on when `cfg.websrv.shitpost_mode === true`. |
@@ -147,7 +148,7 @@ Status of one of your own uploads; intended for API clients polling after a pend
 Older URL upload path used by the web UI. Non-YouTube URLs are processed in the background and tracked by a job id.
 
 - **Auth**: Registered, or an anonymous session with the anonymous `upload` permission. Session only (no API key). CSRF required.
-- **Params** (body): `url` (required), `rating` (`sfw`/`nsfw`/`nsfl`, required unless `is_shitpost`), `tags` (comma-separated, `min_tags` minimum unless `is_shitpost`), `title` (max 500), `comment`, `is_oc`, `is_shitpost`, `visibility` (or `X-Upload-Visibility`), `expiry`/`expires_at` (or `X-Upload-Expiry`).
+- **Params** (body): `url` (required), `rating` (`sfw`/`nsfw`/`nsfl`, required unless `is_shitpost`), `tags` (comma-separated, `min_tags` minimum unless `is_shitpost`), `title` (max 500), `comment`, `is_oc`, `is_shitpost`, `visibility` (or `X-Upload-Visibility`), `expiry`/`expires_at` (or `X-Upload-Expiry`) with `expiry_amount`/`expiry_unit` for `custom`, `burn_after_read` (or `X-Upload-Burn`).
 - **Response**: YouTube links are embedded immediately:
   ```json
   {"success": true, "msg": "YouTube video embedded!", "itemid": 12345, "manual_approval": false}
@@ -246,7 +247,7 @@ Set visibility on up to 500 items at once.
 Set or remove an auto-delete time. `:id` is numeric.
 
 - **Auth**: Registered; uploader or moderator/admin.
-- **Params** (body): `expiry` or `expires_at`, same values as the upload `expiry` field. Empty or `permanent` removes the expiry.
+- **Params** (body): `expiry` or `expires_at`, same values as the upload `expiry` field (`custom` with `expiry_amount` and `expiry_unit`). Empty or `permanent` removes the expiry. A burn-after-read item that was already opened can't be given a later expiry.
 - **Response**:
   ```json
   {"success": true, "itemid": 12345, "expires_at": 1730086400, "expires_in": "1 day", "purged": false}

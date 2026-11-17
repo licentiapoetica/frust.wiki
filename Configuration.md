@@ -67,7 +67,7 @@ These keys sit at the top level of the file, not under `main` or `websrv`. Sever
 | `enable_nsfl` | boolean | `false` | Enable the NSFL rating. Uploads rated NSFL are rejected while this is off. At startup the code checks that the tag with id `nsfl_tag_id` is called `nsfl` and warns if not. |
 | `enable_comments` | boolean | `true` | `false` disables comments site-wide: comment routes are blocked and the comment UI is hidden. |
 | `enable_private_uploads` | boolean | `true` | Allow upload visibility other than public (1 = unlisted, 2 = private). When `false` every upload is public. |
-| `enable_expiring_uploads` | boolean | `true` | Allow uploads with an expiry time, after which they are deleted. |
+| `enable_expiring_uploads` | boolean | `true` | Allow uploads with an expiry time (a preset or a custom amount, at least 1 minute), after which they are deleted, and burn-after-read uploads. |
 | `default_upload_visibility` | integer | `0` | Default visibility for new uploads: `0` public, `1` unlisted, `2` private. A user's own default setting takes precedence when `allow_user_upload_visibility` is on. |
 | `allow_user_upload_visibility` | boolean | `true` | Let users choose visibility per upload (form field or `X-Upload-Visibility` header) and set their own default. When `false`, `default_upload_visibility` is always used. |
 | `enable_item_slugs` | boolean | `true` | Address items by a random 11-character slug instead of the numeric ID. Missing slugs are backfilled at startup. |
