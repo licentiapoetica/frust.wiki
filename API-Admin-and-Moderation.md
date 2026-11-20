@@ -577,7 +577,7 @@ Every moderation and admin action writes one row to `audit_log` (who, action, ta
 
 ### `GET /mod/audit`
 
-The audit log page (HTML only), 50 entries per page, newest first. It shows a summary of the matching entries (total, by category, most active people), CSV/JSON export, and for admins the retention and pruning forms below.
+The audit log page (HTML only), 50 entries per page, newest first. It shows a summary of the matching entries (total, by category, most active people), and for admins the export and the retention and pruning forms below.
 
 - **Auth:** the `mod_audit` permission (Moderator)
 - **Params:** query, all optional:
@@ -594,7 +594,7 @@ The audit log page (HTML only), 50 entries per page, newest first. It shows a su
 
 Download of the entries matching the same filters as `GET /mod/audit`, newest first, at most 100,000.
 
-- **Auth:** the `mod_audit` permission (Moderator)
+- **Auth:** Admin
 - **Params:** query `format` (`csv`, default, or `json`) plus the filters of `GET /mod/audit`
 - **Response:** an attachment `audit-log-YYYYMMDD-HHMM.csv` / `.json`. CSV columns: `id,created_at,user_id,user,action,category,target_type,target_id,details` (`details` as JSON; cells starting with `=`, `+`, `-` or `@` get a leading `'`). JSON: an array of objects with the same keys, `details` as an object, `created_at` in RFC 3339.
 
