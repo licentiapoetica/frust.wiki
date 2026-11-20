@@ -40,7 +40,7 @@ See [[API]] for authentication, CSRF and error format.
 - **CSRF:** the global rule from [[API]] applies unless an endpoint says otherwise. Bypass handlers (marked *bypass*) check CSRF themselves, and several of them accept the token only in the `X-CSRF-Token` header.
 - **Error envelope:** usually `{"success":false,"msg":"..."}`. The emoji, sticker and meme endpoints use `message` instead of `msg`.
 - **Content-Type quirk:** endpoints that answer through `res.reply({ headers: ... })` send a JSON body labelled `text/html`, because flummpress ignores `headers` there. These are the sticker-pack, emoji-delete/reconvert and meme-delete endpoints, the tag-image endpoints and `/admin/settings`. Parse the body as JSON anyway.
-- **Audit log:** "Audited as `x`" means the action writes a row to `audit_log` with action `x`. You can read these rows through [`GET /mod/audit`](#get-modaudit).
+- **Audit log:** "Audited as `x`" means the action writes a row to `audit_log` with action `x`. You can read and export these rows on [`GET /mod/audit`](#get-modaudit).
 
 ## Users and accounts
 
@@ -573,19 +573,48 @@ Pins an active item.
 
 ## Audit log
 
+Every moderation and admin action writes one row to `audit_log` (who, action, target type and id, details as JSON). New entries are pushed live as the event `{"type":"audit_entry","data":{"id":901,"action":"deny_item"}}` to every connected client whose session has the `mod_audit` permission.
+
 ### `GET /mod/audit`
 
-Paged audit log, 50 entries per page. Returns JSON only when the request has `X-Requested-With: XMLHttpRequest`. Otherwise it renders the HTML page.
+The audit log page (HTML only), 50 entries per page, newest first. It shows a summary of the matching entries (total, by category, most active people), CSV/JSON export, and for admins the retention and pruning forms below.
 
-- **Auth:** Moderator
-- **Params:** query `page` (int), `action` (exact action name, e.g. `ban_user`), `user` (substring of the acting user's name)
-- **Response:**
-  ```json
-  {"success":true,"page":1,"pages":12,"hasMore":true,"filterAction":"","filterUser":"",
-   "logs":[{"id":901,"user_id":1,"username":"admin","action":"deny_item","target_type":"item","target_id":"123",
-            "created_at":"31.10.2026, 12:00:00","reason":"dupe","uploader_info":"Uploader: bob (ID: 7)","details_json":null}]}
-  ```
-- **Notes:** `created_at` is formatted with the server locale. Known detail keys are flattened (`reason`, `old_content`, `new_content`, `item_id`), and any other details are returned as the JSON string `details_json`.
+- **Auth:** the `mod_audit` permission (Moderator)
+- **Params:** query, all optional:
+  - `category`: `items`, `tags`, `comments`, `lists`, `users`, `bans`, `reports`, `permissions`, `site`, `audit`, `other` (actions not in the catalog). Ignored when `action` belongs to another category.
+  - `action`: exact action name, e.g. `ban_user`
+  - `actor`: id of the user who acted
+  - `target_type`, `target_id`: exact values. Both together give one target's history.
+  - `q`: text in the target id or anywhere in the details (case-insensitive)
+  - `from`, `to`: dates `YYYY-MM-DD`, inclusive
+  - `page` (int)
+- **Notes:** `/admin/audit` redirects here. The old JSON reply to `X-Requested-With: XMLHttpRequest` is gone; the page's script loads further pages as HTML.
+
+### `GET /mod/audit/export`
+
+Download of the entries matching the same filters as `GET /mod/audit`, newest first, at most 100,000.
+
+- **Auth:** the `mod_audit` permission (Moderator)
+- **Params:** query `format` (`csv`, default, or `json`) plus the filters of `GET /mod/audit`
+- **Response:** an attachment `audit-log-YYYYMMDD-HHMM.csv` / `.json`. CSV columns: `id,created_at,user_id,user,action,category,target_type,target_id,details` (`details` as JSON; cells starting with `=`, `+`, `-` or `@` get a leading `'`). JSON: an array of objects with the same keys, `details` as an object, `created_at` in RFC 3339.
+
+### `POST /mod/audit/retention`
+
+Sets how long entries are kept. Older entries are deleted right away, then every hour by the retention job.
+
+- **Auth:** Admin
+- **Params:** form or JSON body `days` (0 to 36500, 0 = keep forever)
+- **Response:** `{"success":true,"msg":"Audit entries older than 90 days are deleted (12 deleted now)","days":90,"deleted":12}`. Invalid input returns 400 `{"success":false,"msg":"..."}`.
+- **Notes:** stored as the site setting `audit_retention_days`. A change is audited as `audit_set_retention`. Plain form posts with `back` redirect (no JavaScript).
+
+### `POST /mod/audit/prune`
+
+Deletes entries older than a number of days, once.
+
+- **Auth:** Admin
+- **Params:** form or JSON body `days` (at least 1), `confirm` (must be truthy)
+- **Response:** `{"success":true,"msg":"Deleted 340 entries older than 365 days","deleted":340}`. Missing `confirm` or a bad `days` returns 400.
+- **Notes:** audited as `audit_prune` (with `days` and `count`).
 
 ## Halls
 
