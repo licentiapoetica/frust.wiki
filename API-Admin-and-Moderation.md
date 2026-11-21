@@ -361,6 +361,15 @@ Closes a report.
 - **Response:** `{"success":true,"msg":"Report marked as resolved."}`. An invalid action returns 400 and an unknown id returns 404.
 - **Notes:** marks the `report` notifications for this report as read for all staff. Audited as `resolve_report`.
 
+### `POST /api/v2/mod/reports/:id/apply-rating`
+
+Accepts a rating proposal (a report with `proposed_rating`): the post gets that rating and the report is resolved, together with the post's other pending proposals that are only about its rating (category `wrong_rating` alone).
+
+- **Auth:** Moderator (`mod_reports`) who may also rate the post (`rate_any` or `mod_edit_items`).
+- **Params:** path `id` (int).
+- **Response:** `{"success":true,"rating":"nsfw","resolved":[5,7],"msg":"Post rated NSFW and report resolved."}`. 400 when the report proposes no rating, 409 when it was already handled, 404 for an unknown report or a deleted post.
+- **Notes:** the rating change is logged like a normal one (`update_rating`, plus the live tag update); the report as `resolve_report` with `applied_rating`.
+
 ## Invites
 
 Unused invite tokens expire 7 days after they were created, whoever made them: registration refuses them and an hourly job deletes them. An approved invite request whose token expires is set to `revoked` (without a notification).

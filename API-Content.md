@@ -259,7 +259,7 @@ Set or remove an auto-delete time. `:id` is numeric.
 
 Set or cycle an item's rating. `:id` is numeric.
 
-- **Auth**: Registered, or an anonymous session with the `rate_item` permission. The caller must be the uploader or a moderator/admin.
+- **Auth**: Registered, or an anonymous session with the `rate_item` permission. The caller must be the uploader (permission `rate`), have the `rate_any` permission ("Rate any upload"), or have `mod_edit_items`. Everyone else can propose a rating instead (`proposed_rating` on [`POST /api/v2/report`](#post-apiv2report)).
 - **Params** (body or query): `rating` (`sfw`/`nsfw`/`nsfl`; omitted cycles sfw -> nsfw -> nsfl (if enabled) -> sfw), `subf0ck_id` (optional album-item id, index or slug; rates only that album item).
 - **Response**:
   ```json
@@ -504,7 +504,7 @@ Remove a tag from an item. `:tagname` is URL-encoded; it is matched against the 
 
 Set or cycle the rating via the tag API.
 
-- **Auth**: Logged in (anonymous sessions need `rate_item`); uploader or moderator/admin.
+- **Auth**: Logged in (anonymous sessions need `rate_item`); uploader (`rate`), `rate_any` or `mod_edit_items`.
 - **Params** (body or query): `rating` (`sfw`/`nsfw`/`nsfl`; omitted cycles sfw -> nsfw -> nsfl -> sfw), `subf0ck_id`.
 - **Response**: `{"success": true, "rating_tag_id": 2, "rating_label": "NSFW", "rating_class": "nsfw"}`.
 - **Notes**: Unlike `POST /api/v2/item/:id/rating`, cycling here includes NSFL even when `cfg.enable_nsfl` is off.
@@ -663,7 +663,8 @@ Report an item, comment or user to the moderators.
 
 - **Auth**: Public. Guests must pass reCAPTCHA when `cfg.recaptcha.enabled` and a secret are set (not on `.onion` or localhost).
 - **Params** (body): one or more of `item_id`, `comment_id`, `reported_user_id` (required: at least one); `reason` (free text) and/or `categories` (also `categories[]`; comma-separated; values `wrong_rating`, `spam`, `duplicate`, `copyright`, `illegal`, `other`). At least a reason or one category is required. Guests: `g-recaptcha-response`.
-- **Response**: `{"success": true, "msg": "Report submitted successfully."}`. All moderators and admins get a notification.
+- **Rating proposal**: `proposed_rating` (`sfw`/`nsfw`/`nsfl`, NSFL only when enabled; posts only) suggests the rating the reporter thinks is right, for visitors who may not rate the post themselves. It adds the `wrong_rating` category; proposing the post's current rating is refused (400). A second proposal by the same account for the same post replaces its pending one (no new notification). Moderators apply it with [`POST /api/v2/mod/reports/:id/apply-rating`](API-Admin-and-Moderation#post-apiv2modreportsidapply-rating).
+- **Response**: `{"success": true, "msg": "Report submitted successfully."}` (with a proposal: `"Rating proposal sent to the moderators."`). All moderators and admins get a notification.
 
 ## 4chan viewer
 
