@@ -79,16 +79,23 @@ Deletes the current session row and clears the cookie.
 
 ## User API keys
 
-Each registered user can hold **one** API key: 64 hex characters, stored in table `user_api_keys` (unique on `user_id`). Clients send it as the `X-API-Key` header.
+Each registered user can hold **one** API key: 64 hex characters (256 random bits). Clients send it as the `X-API-Key` header.
+
+The key itself is never stored. Table `user_api_keys` (one row per user) holds its SHA-256 in `key_hash` and its last 8 characters in `key_tail`, for the preview. A lookup hashes the `X-API-Key` header and compares the hashes, so a value copied from the database doesn't work as a key. A lost key can't be recovered, only replaced.
+
+**Upgrading:** older versions stored the key as plain text in column `api_key`. The first start of a newer version (or the first CLI command that applies the startup migrations) hashes those keys in place; they keep working and nobody needs a new one. The table is rewritten, so the plain keys are gone from its data file and from the planner statistics. Notes for operators:
+
+- It can't be undone. Older builds look for the removed `api_key` column, so key uploads fail on every instance still running one. Update all instances together.
+- Database backups and archived WAL from before the upgrade still contain the plain keys. Delete them, or have users generate new keys, if someone else may have had access to them.
 
 What a key authorizes:
 
 - `POST /api/v2/upload`, the normal upload endpoint (see [[API-Content]]). The key is only checked when the request carries **no** session cookie. Requests authenticated by key skip the CSRF check. Banned accounts get `403 {"success":false,"msg":"Account banned"}`.
 - `GET /api/v2/uploads/:id/status`, which lets an uploader poll whether its upload went live, is pending or was denied.
 
-Nothing else accepts the key. `lib.apiKeyAuth` exists in `src/inc/lib.mjs` but no route uses it.
+Nothing else accepts the key.
 
-All four management endpoints return `403 {"success":false,"msg":"API keys are disabled"}` when `websrv.enable_user_api_keys` is `false`.
+All management endpoints return `403 {"success":false,"msg":"API keys are disabled"}` when `websrv.enable_user_api_keys` is `false`.
 
 ### `GET /api/v2/settings/api-key`
 
@@ -105,24 +112,22 @@ Shows whether the user has a key, with a masked preview.
 
 Creates a key, or replaces the existing one. The old key stops working immediately.
 
-- **Auth**: Registered.
-- **Response**: `{"success":true,"api_key":"<64 hex chars>","msg":"API key generated. Copy it now — it will not be shown again in full."}`
-- **Notes**: Only this response shows the full key. The `sharex-config` download below also contains it.
+- **Auth**: Registered, with the `api_keys` permission. Needs the owner's confirmation, see [Confirming account changes](#confirming-account-changes).
+- **Params**: `current_password` (unless confirmed with a passkey). Plain forms only: `back` and `reveal` (see below).
+- **Response**:
+  ```json
+  {"success":true,"api_key":"<64 hex chars>","sharex":{"filename":"example.com.sxcu","content":"<file content>"},"msg":"API key generated. Copy it now — it will not be shown again in full."}
+  ```
+  `sharex` is a ready-made ShareX custom uploader file: save `content` (JSON text) as `filename`. It has `RequestURL: <site>/api/v2/upload`, header `X-Api-Key: <key>`, multipart field `file`, extra parameter `rating: sfw`, and `URL: {json:file_url}`.
+- **Plain forms** (without JavaScript: `application/x-www-form-urlencoded` with `csrf_token` and `back`): a success is not redirected, because the key must not end up in the message cookie. With `reveal=sharex` the answer is the ShareX config as a file download; with anything else it is the settings page showing the key. Both are sent with `Cache-Control: no-store`. Every post makes a new key, so the key in an earlier file or page stops working. Errors go back to `back` with their message, as usual.
+- **Notes**: This response is the only place the full key ever appears: in `api_key` and `sharex`, or on that page or in that file for a plain form. The settings page offers the ShareX config as a single download next to the new key; after that download, or once the page is left, a new config needs a new key. The former `GET /api/v2/settings/api-key/sharex-config` was removed, because it returned the full key again to any logged-in session.
 
 ### `DELETE /api/v2/settings/api-key`
 
-Revokes the key.
+Revokes the key. `POST /api/v2/settings/api-key/revoke` does the same (for plain forms).
 
 - **Auth**: Registered.
 - **Response**: `{"success":true,"msg":"API key revoked"}`. Returns `404 {"success":false,"msg":"No API key to revoke"}` if there was no key.
-
-### `GET /api/v2/settings/api-key/sharex-config`
-
-Downloads a ShareX custom uploader file (`<domain>.sxcu`, served as an attachment).
-
-- **Auth**: Registered.
-- **Response**: JSON file with `RequestURL: <site>/api/v2/upload`, header `X-Api-Key: <key>`, multipart field `file`, extra parameter `rating: sfw`, and `URL: {json:file_url}`.
-- **Notes**: The error paths (keys disabled, no key yet, server error) call `res.status()`, which the router does not provide. Expect a 500 or a dropped connection instead of the intended 403/404 text.
 
 ---
 
@@ -159,10 +164,10 @@ Sets the profile description.
 
 ### `PUT /api/v2/settings/email`
 
-- **Auth**: Registered.
-- **Params**: `email` (string, required, must contain `@`).
+- **Auth**: Registered. Needs the owner's confirmation, see [Confirming account changes](#confirming-account-changes).
+- **Params**: `email` (string, required, must contain `@`, at most 254 characters). `current_password` (unless confirmed with a passkey).
 - **Response**: `{"success":true,"msg":"Email updated successfully"}`. Errors (`400`): `Email is required`, `Invalid email address`, `Email already in use`.
-- **Notes**: No confirmation email is sent and the current password is not asked for.
+- **Notes**: No confirmation email is sent. A password reset link sent before the change stops working.
 
 ---
 
@@ -296,6 +301,38 @@ Removes a tag. `:tag` is a numeric tag ID or a URL-encoded tag name.
 
 ## Password and passkeys
 
+### Confirming account changes
+
+A stolen session alone must not be enough to keep an account. These endpoints therefore also need the account's owner:
+
+- `POST /api/v2/settings/api-key/regenerate`
+- `PUT /api/v2/settings/email`
+- `POST /api/v2/settings/passkeys/register/begin`
+- `POST /api/v2/settings/account/delete`
+
+There are two ways to confirm:
+
+- **Password:** send `current_password` with the request. Errors: `400 Current password is required`, `401 Incorrect current password`.
+- **Passkey:** confirm with one of the account's passkeys first (`passkeys/confirm/begin` and `/finish`, below), then send the request without a password. This also works for accounts that have a password. It covers all four endpoints for 5 minutes, only in the session that confirmed. It is kept in server memory, so a restart ends it.
+
+Accounts with password login disabled can only use a passkey. Without a recent confirmation the answer is `403 {"success":false,"msg":"Please confirm with your passkey.","reauth":"passkey"}`: confirm, then send the request again. An account with neither a password nor a passkey has nothing to confirm with and is let through.
+
+### `POST /api/v2/settings/passkeys/confirm/begin`
+
+Starts a passkey confirmation and returns WebAuthn request options.
+
+- **Auth**: Registered. CSRF-checked.
+- **Response**: `{"success":true,"options":{...}}`
+- **Notes**: The challenge is single-use and expires after 5 minutes.
+
+### `POST /api/v2/settings/passkeys/confirm/finish`
+
+Verifies the passkey and confirms the current session for 5 minutes.
+
+- **Auth**: Registered. CSRF-checked.
+- **Params** (base64url strings): `challenge`, `clientDataJSON`, `authenticatorData`, `signature`, `credentialId` (all required). `userHandle` (optional).
+- **Response**: `{"success":true}`. Errors: `400` (`Missing required WebAuthn fields`, `Challenge expired or invalid`, `Wrong challenge type`) and `401` (`This passkey doesn't belong to your account.`, `Authentication failed: ...`).
+
 ### `PUT /api/v2/settings/password`
 
 Changes the password. If password login was disabled, this sets a password and turns password login back on.
@@ -322,7 +359,7 @@ Turns off password login (a passkey-only account).
 Deletes the caller's own account, the same way an admin's delete does: uploads, comments, tags and halls move to the `deleted_user` ghost; profile, avatar and banner files, email, passkeys, sessions, favourites, notifications and settings are removed.
 
 - **Auth**: Registered. Admins are refused (403).
-- **Params**: `confirm` (required, truthy), `confirm_username` (required, the caller's own username typed out), `current_password` (accounts with a password). Passkey-only accounts confirm with a passkey first; without it the answer is `403 {"success":false,"reauth":"passkey"}`.
+- **Params**: `confirm` (required, truthy), `confirm_username` (required, the caller's own username typed out), `current_password` (unless confirmed with a passkey, see [Confirming account changes](#confirming-account-changes)).
 - **Response**: `{"success":true,"msg":"Your account was deleted.","redirect":"/"}` and the session cookie is cleared. A plain form post is answered with a 303 to `/`. Errors: 400 (not confirmed, wrong username, password missing), 401 (wrong password).
 - **Notes**: written to the audit log as `self_delete_user` without the name.
 
@@ -341,8 +378,8 @@ Lists the user's passkeys.
 
 Starts adding a passkey and returns WebAuthn creation options.
 
-- **Auth**: Registered. Not CSRF-checked (on the exempt list).
-- **Params**: `name` (string, optional, at most 64 characters).
+- **Auth**: Registered. Not CSRF-checked (on the exempt list). Needs the owner's confirmation, see [Confirming account changes](#confirming-account-changes).
+- **Params**: `name` (string, optional, at most 64 characters). `current_password` (unless confirmed with a passkey).
 - **Response**: `{"success":true,"options":{"rp":{...},"user":{...},"challenge":"<b64url>","pubKeyCredParams":[{"type":"public-key","alg":-7}],"timeout":60000,"excludeCredentials":[...],"authenticatorSelection":{...},"attestation":"none"},"passkey_name":"Laptop"}`
 - **Notes**: Only ES256 is offered. The challenge is single-use, kept in server memory, and expires after 5 minutes. The RP ID is derived from the `Host` header.
 

@@ -44,7 +44,7 @@ The main upload endpoint (`src/upload_handler.mjs`). It accepts one file, severa
 
 - **Auth**: one of
   - Session cookie + `X-CSRF-Token` header. The token must be in the header; `csrf_token` in the body is not read here. Anonymous passkey sessions may upload only if the anonymous `upload` permission is enabled (otherwise `403`).
-  - API key: `X-API-Key: <key>` with no session cookie, when `cfg.websrv.enable_user_api_keys !== false`. No CSRF token needed. The key is looked up in `user_api_keys`. A banned owner gets `403 {"success":false,"msg":"Account banned"}`. If a valid session cookie is also sent, the session takes precedence and CSRF is required.
+  - API key: `X-API-Key: <key>` with no session cookie, when `cfg.websrv.enable_user_api_keys !== false`. No CSRF token needed. The key is looked up by its SHA-256 in `user_api_keys`. A banned owner gets `403 {"success":false,"msg":"Account banned"}`. If a valid session cookie is also sent, the session takes precedence and CSRF is required.
   - Neither: `401 {"success":false,"msg":"Unauthorized"}`.
 - **Content types**: `multipart/form-data` (normal case), `application/json`, or `application/x-www-form-urlencoded` (JSON and urlencoded are only useful for URL uploads). Anything else returns `400 Invalid content type`.
 - **Params** (body fields; multipart field names):

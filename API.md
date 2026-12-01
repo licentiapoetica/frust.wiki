@@ -29,7 +29,7 @@ There are four ways to authenticate:
 | User API key | `X-API-Key: <key>` header, sent **without** a session cookie | Only `POST /api/v2/upload` and `GET /api/v2/uploads/:id/status` |
 | Anonymous passkey session | `session` cookie from the `/api/v2/anon/*` passkey flow | Endpoints labelled "Logged in", limited by the anonymous permission settings |
 
-- **User API keys:** each registered user can have one. Create it with `POST /api/v2/settings/api-key/regenerate`; the full key is shown only once. `GET /api/v2/settings/api-key/sharex-config` downloads a ready-made ShareX config. Keys are switched off entirely when `websrv.enable_user_api_keys` is `false`. Requests made with a key don't need a CSRF token. If a session cookie is sent as well, the session is used and CSRF applies. See [[Account and settings|API-Account-and-Settings]].
+- **User API keys:** each registered user can have one. Create it with `POST /api/v2/settings/api-key/regenerate`; this needs the current password or a passkey. Its response is the only place the full key appears, together with a ready-made ShareX config; the server stores only a SHA-256 hash of the key. Keys are switched off entirely when `websrv.enable_user_api_keys` is `false`. Requests made with a key don't need a CSRF token. If a session cookie is sent as well, the session is used and CSRF applies. See [[Account and settings|API-Account-and-Settings]].
 
 ## Getting a session
 
