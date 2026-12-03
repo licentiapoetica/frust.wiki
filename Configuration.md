@@ -228,7 +228,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.fileupload_comments_max` | integer | `5` | Maximum attachments per comment. Only enforced in the browser. |
 | `websrv.fileupload_comments_mode` | string | `attachment` | Passed to the browser, but no client code reads it. Purpose unclear. |
 | `websrv.fileupload_comments_mimes` | list of strings | `[image, video, audio]` | Allowed attachment categories, same format as `allowedMimes`. |
-| `websrv.allow_comment_deletion` | boolean | `false` | **[Admin panel](#feature-switches).** Let users delete their own comments. |
+| `websrv.allow_comment_deletion` | — | — | **Removed.** Whether members may delete their own comments is the **Delete own comments** permission (admin panel → Permissions). When a server first starts with this change, a switch that was off (the default) takes that permission away from every role, group and account once, so nothing changes; a switch that was on leaves the permission as it was. |
 | `websrv.enable_comment_polls` | boolean | `false` | **[Admin panel](#feature-switches).** Enable polls in comments. |
 | `websrv.comment_polls_unvote` | boolean | `true` | Let voters take their poll vote back. When `false`, a vote can still be moved to another option but not withdrawn. |
 | `websrv.default_comment_display_mode` | integer | `1` | Default comment display: `0` tree, `1` linear. Code default: `0`. |
