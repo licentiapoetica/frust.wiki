@@ -6,6 +6,12 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 > **New settings:** `f0ckm config-update` adds the settings `config.yaml` is missing from `config_example.yaml`, with their comments, and leaves existing values alone (`--dry-run` lists them, `--from <file>` or `--from -` reads another example). `install.sh` runs it on every run, with the example filled in for the install (domain, `development: false`, `sql.host: f0ckm-db`), so re-running the installer keeps a production config up to date.
 
+## Feature switches
+
+The site's on/off switches (lists, polls, chat, albums, direct messages, Flash, and the rest marked **Admin panel** below) are set in the admin panel, under dashboard → Settings → Features. They're stored in the database, so a change applies at once on every server.
+
+When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Features block lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
+
 ## Contents
 
 - [main](#main)
@@ -15,6 +21,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 - [websrv](#websrv)
 - [clients](#clients)
 - [sql](#sql)
+- [Feature switches](#feature-switches)
 - [admins](#admins)
 - [mimes](#mimes)
 - [apis](#apis)
@@ -45,7 +52,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 | `main.invite_secret` | string | `YOUR_SECRET_HERE` | Secret mixed into invite tokens created through the Matrix `!invite` command. Also used as the IP hashing secret if neither `IP_HASH_SECRET` nor `main.ip_hash_secret` is set. Replace with a random value. |
 | `main.ip_hash_secret` | string | `""` | HMAC-SHA256 secret for hashing IPs. The `IP_HASH_SECRET` environment variable takes precedence and is the recommended place for it. If neither is set, `invite_secret` is used. Startup fails if no secret is available at all. |
 | `main.ip_hash_legacy_secrets` | list of strings | `[]` | Previous IP hash secrets. Only used to match bans hashed before a secret rotation, never to create new hashes. `invite_secret` is added automatically when a dedicated secret is set. |
-| `main.hide_comments_from_public` | boolean | `false` | If `true`, comments are hidden from visitors who are not logged in. |
+| `main.hide_comments_from_public` | boolean | `false` | **[Admin panel](#feature-switches).** If `true`, comments are hidden from visitors who are not logged in. |
 | `main.guest_anonymize` | boolean | `false` | If `true`, visitors who are not logged in don't see usernames (taggers, favoriters and similar). |
 | `main.anon_anonymize` | boolean | `false` | Same as `guest_anonymize`, but for anonymous-access users. In practice this has no effect, because `anonymous_permissions.anonymize_users` always takes precedence (it has a built-in default of `false`). |
 | `main.timezone` | string | `UTC` | Sets the process `TZ` unless `TZ` is already set in the environment. |
@@ -114,7 +121,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 |---|---|---|---|
 | `websrv.port` | string or integer | `"1337"` | HTTP listen port. The Docker setup expects 1337. |
 | `websrv.language` | string | `en` | Default UI language: `en`, `de`, `nl` or `zange`. Code default: `en`. |
-| `websrv.allow_language_change` | boolean | `true` | Let users choose their own language in settings. |
+| `websrv.allow_language_change` | boolean | `true` | **[Admin panel](#feature-switches).** Let users choose their own language in settings. |
 | `websrv.cache` | boolean | `false` | Only toggled by an admin bot command (`cache`). Nothing else reads it, so it has no effect. |
 | `websrv.eps` | integer | `155` | Items per page in feeds (entries per site). Required: there is no fallback for the main feed. |
 | `websrv.default_thumb_size` | string | `m` | Default thumbnail size in the grid: `s`, `m`, `l` or `xl`. Code default: `m`. |
@@ -129,14 +136,14 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.custom_navbar_brand_text` | string | `""` | Text in the navbar brand, shown next to the brand image when there is one. Empty: only the image, or `main.url.domain` without one. Only the initial value: once the brand text is saved in the admin panel (`brand_text` site setting), that takes precedence. |
 | `websrv.show_koepfe` | boolean | `false` | Show the "Köpfe" overlay (a random image from a list). Users can hide it individually. |
 | `websrv.koepfe` | list of strings | `[]` | Image URLs for the Köpfe overlay. Only used when the `koepfe` storage directory has no images. |
-| `websrv.hide_sidebar_default` | boolean | `true` | Right sidebar is collapsed by default until the user toggles it. Code default: `false`. |
+| `websrv.hide_sidebar_default` | boolean | `true` | **[Admin panel](#feature-switches).** Right sidebar is collapsed by default until the user toggles it. Code default: `false`. |
 | `websrv.phrases` | list of strings | `[Hello World]` | Random phrase shown on item pages and the tags page. Required: an empty or missing list breaks those pages. |
 | `websrv.show_content_warning` | boolean | `true` | Show a content warning modal to visitors. |
 | `websrv.show_mime_picker` | boolean | `true` | Show the media type picker in the filter/excluded-tags dialog. |
-| `websrv.enable_item_title` | boolean | `true` | Enable item titles (upload form field and display). |
-| `websrv.enable_dynamic_thumbs` | boolean | `false` | In the main feed, show items with 5 or more favorites plus comments as larger thumbnails. |
-| `websrv.enable_autoplay` | boolean | `false` | Default autoplay setting for new users and guests. `false` gives new accounts autoplay disabled. Code default: `true`. |
-| `websrv.enable_swiping` | boolean | `true` | Default swipe-navigation setting for new users and guests. |
+| `websrv.enable_item_title` | boolean | `true` | **[Admin panel](#feature-switches).** Enable item titles (upload form field and display). |
+| `websrv.enable_dynamic_thumbs` | boolean | `false` | **[Admin panel](#feature-switches).** In the main feed, show items with 5 or more favorites plus comments as larger thumbnails. |
+| `websrv.enable_autoplay` | boolean | `false` | **[Admin panel](#feature-switches).** Default autoplay setting for new users and guests. `false` gives new accounts autoplay disabled. Code default: `true`. |
+| `websrv.enable_swiping` | boolean | `true` | **[Admin panel](#feature-switches).** Default swipe-navigation setting for new users and guests. |
 | `websrv.user_alternative_infobox` | boolean | `false` | Default for the per-user "alternative infobox" item layout. Code default: `true`. |
 | `websrv.user_alternative_steuerung` | boolean | `false` | Default for the per-user "alternative controls" (Steuerung) item layout. Code default: `true`. |
 | `websrv.paths.images` | string | `/b` | URL prefix of original files in generated links. This changes links only, not where files are served from. |
@@ -176,17 +183,17 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.public_untagged` | boolean | `false` | Let visitors who are not logged in see unrated (untagged) items. |
 | `websrv.enable_tor_hs` | boolean | `true` | When `false`, requests arriving via a .onion host get 503. When `true` and `main.onion` is set, the `Onion-Location` header is sent. |
 | `websrv.inactivity_ban_days` | integer | `60` | Permanently ban regular accounts (not admins or moderators) that have not been seen for this many days, and end their sessions. Checked every 6 hours. `0` or unset disables it. |
-| `websrv.enable_user_api_keys` | boolean | `true` | Let users create personal API keys (`X-API-Key` uploads). |
-| `websrv.enable_user_invites` | boolean | `true` | Let eligible users create invite tokens. |
+| `websrv.enable_user_api_keys` | boolean | `true` | **[Admin panel](#feature-switches).** Let users create personal API keys (`X-API-Key` uploads). |
+| `websrv.enable_user_invites` | boolean | `true` | **[Admin panel](#feature-switches).** Let eligible users create invite tokens. |
 | `websrv.user_invite_slots` | integer | `2` | Invite tokens per user. A slot frees up 30 days after its token is used. Code default: `2`. |
 | `websrv.invite_criteria.uploads` | integer | `10` | Minimum uploads before a user may invite. Code default: `150`. |
 | `websrv.invite_criteria.age_days` | integer | `10` | Minimum account age in days. Code default: `30`. |
 | `websrv.invite_criteria.comments` | integer | `10` | Minimum comments. Code default: `66`. |
 | `websrv.invite_criteria.tags` | integer | `10` | Minimum tags added. Code default: `200`. |
-| `websrv.enable_data_export` | boolean | `true` | Let registered users export their data from settings. |
-| `websrv.enable_profile_description` | boolean | `true` | Let users set a profile description. |
-| `websrv.user_banner_enabled` | boolean | `true` | Let users upload a profile banner. |
-| `websrv.comment_banner_enabled` | boolean | `true` | Show user banners on comments (requires `user_banner_enabled`). |
+| `websrv.enable_data_export` | boolean | `true` | **[Admin panel](#feature-switches).** Let registered users export their data from settings. |
+| `websrv.enable_profile_description` | boolean | `true` | **[Admin panel](#feature-switches).** Let users set a profile description. |
+| `websrv.user_banner_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Let users upload a profile banner. |
+| `websrv.comment_banner_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Show user banners on comments (requires `user_banner_enabled`). |
 | `websrv.comment_banner_max_height` | integer (px) | `300` | Maximum height of banners on comments. |
 
 ### Uploads
@@ -194,15 +201,15 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `websrv.web_url_upload` | boolean | `true` | Allow uploads from a URL (downloaded server side). Code default: off. |
-| `websrv.enable_youtube_upload` | boolean | `true` | A YouTube URL upload creates an embedded YouTube item instead of downloading the video. |
+| `websrv.enable_youtube_upload` | boolean | `true` | **[Admin panel](#feature-switches).** A YouTube URL upload creates an embedded YouTube item instead of downloading the video. |
 | `websrv.web_meta_extraction` | boolean | `true` | Enable the metadata (title, location and similar) fetch/extraction API for URLs and items. Code default: off. |
 | `websrv.bypass_duplicate_check` | boolean | `true` | Skip the duplicate checks (checksum and perceptual hash) on upload and store duplicates with a modified checksum. Code default: `false`. |
 | `websrv.shitpost_mode` | boolean | `false` | Treat every non-album upload as a "shitpost" (uploads without the normal rating/tag requirements). Users can also flag single uploads. |
 | `websrv.shitpost_require_rating` | boolean | `false` | Shitposts still need a rating (except admin API uploads). |
 | `websrv.shitpost_min_tags` | integer | `0` | Minimum tags on a shitpost. |
-| `websrv.enable_swf` | boolean | `false` | Show Flash (SWF) items through Ruffle and include them in the scroller. Uploads additionally need the Flash mime types in `allowedMimes`. |
+| `websrv.enable_swf` | boolean | `false` | **[Admin panel](#feature-switches).** Show Flash (SWF) items through Ruffle and include them in the scroller. Uploads additionally need the Flash mime types in `allowedMimes`. |
 | `websrv.swf_thumb` | string | `/s/img/swf.png` | Thumbnail image for SWF items. Paths starting with `/` are relative to `public/`. |
-| `websrv.enable_archive` | boolean | `true` | Allow archive uploads (any `application/*` type in `mimes` other than swf and pdf). `false` rejects them. |
+| `websrv.enable_archive` | boolean | `true` | **[Admin panel](#feature-switches).** Allow archive uploads (any `application/*` type in `mimes` other than swf and pdf). `false` rejects them. |
 | `websrv.archive_thumb` | string | `/s/img/archive.webp` | Thumbnail image for archive items. |
 | `websrv.require_video_sound` | boolean | `false` | Reject video uploads that have no sound: no audio track, or one that is silent throughout (peak level at or below -90 dB). Applies to web uploads (album files included), URL uploads, 4chan rehosts and bot uploads; the upload fails with "This video has no sound." YouTube embeds are not checked. |
 | `websrv.enable_cleanup` | boolean | `false` | Make the admin cleanup tool (`/admin/cleanup`, purges items uploaded in a date range) available. `false` disables it entirely. Otherwise it is switched on in the admin panel, and this value is the default until that is done. |
@@ -215,14 +222,14 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 |---|---|---|---|
 | `websrv.allowed_comment_images` | list of strings | `[i.imgur.com, tenor.com, giphy.com]` | Hosts whose images may be embedded in comments. Also allowed (with the site host) as global chat backgrounds. |
 | `websrv.embed_youtube_in_comments` | boolean | `true` | Default for the per-user setting that embeds YouTube links in comments. |
-| `websrv.allow_fileupload_comments` | boolean | `true` | Allow file attachments in comments. |
+| `websrv.allow_fileupload_comments` | boolean | `true` | **[Admin panel](#feature-switches).** Allow file attachments in comments. |
 | `websrv.fileupload_comments_multifile` | boolean | `true` | Allow more than one attachment per comment. |
 | `websrv.fileupload_comments_size` | integer (bytes) | `104857600` | Maximum size per comment attachment (multiplied by `main.adminmultiplier` for admins). Code default: 10 MiB. |
 | `websrv.fileupload_comments_max` | integer | `5` | Maximum attachments per comment. Only enforced in the browser. |
 | `websrv.fileupload_comments_mode` | string | `attachment` | Passed to the browser, but no client code reads it. Purpose unclear. |
 | `websrv.fileupload_comments_mimes` | list of strings | `[image, video, audio]` | Allowed attachment categories, same format as `allowedMimes`. |
-| `websrv.allow_comment_deletion` | boolean | `false` | Let users delete their own comments. |
-| `websrv.enable_comment_polls` | boolean | `false` | Enable polls in comments. |
+| `websrv.allow_comment_deletion` | boolean | `false` | **[Admin panel](#feature-switches).** Let users delete their own comments. |
+| `websrv.enable_comment_polls` | boolean | `false` | **[Admin panel](#feature-switches).** Enable polls in comments. |
 | `websrv.comment_polls_unvote` | boolean | `true` | Let voters take their poll vote back. When `false`, a vote can still be moved to another option but not withdrawn. |
 | `websrv.default_comment_display_mode` | integer | `1` | Default comment display: `0` tree, `1` linear. Code default: `0`. |
 | `websrv.expose_repost_links_to_guests` | boolean | `false` | Show the repost information row to visitors who are not logged in. |
@@ -231,17 +238,17 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `websrv.enable_global_chat` | boolean | `true` | Enable the site-wide chat. Code default: off. |
-| `websrv.enable_danmaku` | boolean | `true` | Enable danmaku (comments scrolling over media). |
-| `websrv.private_messages` | boolean | `true` | Enable direct messages (end-to-end encrypted in the browser). |
+| `websrv.enable_global_chat` | boolean | `true` | **[Admin panel](#feature-switches).** Enable the site-wide chat. Code default: off. |
+| `websrv.enable_danmaku` | boolean | `true` | **[Admin panel](#feature-switches).** Enable danmaku (comments scrolling over media). |
+| `websrv.private_messages` | boolean | `true` | **[Admin panel](#feature-switches).** Enable direct messages (end-to-end encrypted in the browser). |
 | `websrv.dm_attachments` | boolean | `true` | Allow file attachments in DMs. Requires `private_messages`. |
 | `websrv.dm_unencrypted` | boolean | `false` | Allow sending DMs and attachments without end-to-end encryption (e.g. to users who have no key yet). |
 | `websrv.dm_attachment_expiry_days` | integer | `90` | Days until DM attachments expire. Code default: `90`. |
-| `websrv.halls_enabled` | boolean | `true` | Enable the site lists, called halls in the code (`/lists`, `/list/<slug>` collections; the old `/halls` and `/h/<slug>` redirect there). |
-| `websrv.userhalls_enabled` | boolean | `true` | Enable user-created halls. |
-| `websrv.enable_userhall_image_upload` | boolean | `true` | Allow cover image uploads for user halls. |
-| `websrv.enable_oc` | boolean | `true` | Let item managers mark items as OC (original content). |
-| `websrv.abyss_enabled` | boolean | `true` | Enable `/abyss`, the endless vertical scroller. |
+| `websrv.halls_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Enable the site lists, called halls in the code (`/lists`, `/list/<slug>` collections; the old `/halls` and `/h/<slug>` redirect there). |
+| `websrv.userhalls_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Enable user-created halls. |
+| `websrv.enable_userhall_image_upload` | boolean | `true` | **[Admin panel](#feature-switches).** Allow cover image uploads for user halls. |
+| `websrv.enable_oc` | boolean | `true` | **[Admin panel](#feature-switches).** Let item managers mark items as OC (original content). |
+| `websrv.abyss_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Enable `/abyss`, the endless vertical scroller. |
 | `websrv.meme_creator` | boolean | `true` | Enable the meme creator. Code default: off. |
 
 ## clients
@@ -378,7 +385,7 @@ Keys under `main` and `clients` that are missing from the example are listed in 
 |---|---|---|---|
 | `websrv.passkey_rp_id` | string | `main.url.domain` | WebAuthn relying-party ID for passkeys. |
 | `websrv.passkey_extra_origins` | list of strings | none | Additional origins accepted for passkey ceremonies (besides `https://<rpId>` and localhost). |
-| `websrv.albums_enabled` | boolean | `true` | Album uploads (several files as one post). `false` removes the Album tab and the album/separate-posts choice from the upload form, lets the file picker take several files only in shitpost mode (as separate posts), and makes the upload API reject album uploads with `403 Albums are disabled`. Existing albums stay viewable. |
+| `websrv.albums_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Album uploads (several files as one post). `false` removes the Album tab and the album/separate-posts choice from the upload form, lets the file picker take several files only in shitpost mode (as separate posts), and makes the upload API reject album uploads with `403 Albums are disabled`. Existing albums stay viewable. |
 | `websrv.max_album_items` | integer | `100` | Maximum files in one album upload. `websrv.max_album_images` is an alias. |
 | `websrv.domain` | string | none | Used as the suffix of the item `title` field and in the Telegram channel display of item data. The HTML `<title>` uses `main.url.domain` instead. |
 | `websrv.debug` | boolean | `false` | Extra logging for metadata extraction and reverse geocoding. |
