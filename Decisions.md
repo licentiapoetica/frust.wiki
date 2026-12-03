@@ -35,7 +35,7 @@ GitHub Actions runs:
 - `cargo fmt --check`
 - `cargo clippy`, failing on any warning
 - `cargo test`, which includes `f0ckm check-frontends`
-- the Docker build that `install.sh` uses, as its own job so the fast checks report first
+- the Docker build that `install.sh` uses runs only after a merge into `main`, not for pull requests: it took 8 to 10 minutes per pull request and compiles the same code as the checks above (changed on 2026-12-03)
 
 The code gets formatted once, in one commit listed in `.git-blame-ignore-revs`. A `rustfmt.toml` keeps the current long-line style. A few clippy lints that would only cause churn are switched off in `Cargo.toml`: `collapsible_if`, the large error type, and too many arguments.
 
