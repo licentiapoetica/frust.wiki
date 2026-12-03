@@ -4,6 +4,8 @@
 
 **[[Chat clients|Chat-Clients]]**
 
+**[[Scaling]]**
+
 **[[API]]**
 - [[Items, tags and uploads|API-Content]]
 - [[Account and settings|API-Account-and-Settings]]
