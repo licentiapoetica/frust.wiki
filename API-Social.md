@@ -77,11 +77,11 @@ All non-deleted comments of an item. Pinned comments come first.
 - **Notes**:
   - Comments by anonymous identities have `is_anon: true`, `username: "anonymous"`, `display_name: "Anonymous"` and `anon_short_fingerprint` (8 characters).
   - When the session is anonymized (`anonymous_permissions.anonymize_users`, or `main.guest_anonymize` for guests), every author is shown as `anonymous` with no avatar or colour.
-  - `poll.user_vote_option_id` is filled in for logged-in callers when `websrv.enable_comment_polls` is on.
+  - `poll` is the comment's poll as the caller sees it ([poll object](#the-poll-object)), or `null`. Polls of deleted comments are left out.
 
 ### `GET /api/comment/:id`
 
-A single non-deleted comment, with `item_id` and `files`.
+A single non-deleted comment, with `item_id`, `files` and `poll`.
 
 - **Auth**: Public. Returns 401 `{"success":false,"message":"Unauthorized"}` for guests when `main.hide_comments_from_public` is true.
 - **Response**: `{"success": true, "comment": {"id": 812, "item_id": 55, "content": "...", "username": "alice", "files": [], ...}}`. Returns 404 `{"success":false,"message":"Comment not found"}` if the comment does not exist or was deleted.
@@ -98,13 +98,18 @@ Post a comment or a reply.
   - `parent_id` (integer, optional): the comment being replied to.
   - `video_time` (number, optional): a timestamp in the video, in seconds.
   - `file_ids` (string, optional): comma-separated IDs from [`POST /api/v2/comments/upload`](#post-apiv2commentsupload). Only the caller's own unlinked files are attached.
-  - `has_poll` (`1` or `true`, optional): lets the comment be empty because a poll will be attached with [`POST /api/polls/attach/:commentId`](#post-apipollsattachcommentid).
+  - A poll, created together with the comment (optional; needs `websrv.enable_comment_polls`). Either:
+    - `poll`: a JSON object (or a JSON string in a form request) `{"question": "...", "options": ["...", "..."], "is_anonymous": true}`, or
+    - the plain form fields `poll_question`, `poll_options` (one option per line) and `poll_anonymous` (`1`; left out means public votes).
+
+    The rules are those of [`POST /api/polls/attach/:commentId`](#post-apipollsattachcommentid). A broken poll returns 400 with a message and the comment is not posted. A comment with a poll may have no text.
 - **Response**:
   ```json
   {
     "success": true,
     "comment": { "id": 813, "created_at": "...", "video_time": null, "user_id": 4,
-                 "username_color": null, "content": "hello @bob", "files": [], "banner_file": null },
+                 "username_color": null, "content": "hello @bob", "files": [], "banner_file": null,
+                 "poll": null },
     "is_new_subscription": true
   }
   ```
@@ -561,25 +566,40 @@ Subscribe to the threads of every item you uploaded.
 
 ## Polls
 
-A poll is attached to a comment. Every endpoint needs `websrv.enable_comment_polls`; when it is off, they return 403. Polls are also included in comment listings as `comment.poll`.
+A poll belongs to a comment and has 2 to 10 options. Each user has one vote per poll and can move it or take it back. Every endpoint needs `websrv.enable_comment_polls`; when it is off, they return 403. Polls are usually created together with their comment ([`POST /api/comments`](#post-apicomments)), and comment listings include them as `comment.poll`.
+
+Polls of deleted comments, and of items the caller may not see, answer 404.
+
+### The poll object
+
+```json
+{"id": 12, "comment_id": 813, "item_id": 5, "question": "Best format?",
+ "is_anonymous": false, "expires_at": null, "is_closed": false,
+ "options": [{"id": 40, "text": "webm", "vote_count": 3, "pct": 75,
+              "voters": [{"username": "bob", "display_name": null, "avatar": null, "avatar_file": null}]},
+             {"id": 41, "text": "mp4", "vote_count": 1, "pct": 25, "voters": []}],
+ "total_votes": 4, "user_vote_option_id": 40, "can_vote": true, "can_unvote": true, "can_delete": false}
+```
+
+- `pct` is the option's share of `total_votes`, rounded to a whole percent.
+- `voters` is only present for public polls (`is_anonymous: false`), and never for callers who see the site anonymized. It holds the option's 5 newest voters; [`GET /api/polls/:pollId/voters`](#get-apipollspollidvoters) lists all of them. Pages show the rest as "+N", which opens that list.
+- A poll is deleted together with a comment that was nothing but the poll (no text, no files): see [`POST /api/polls/:pollId/delete`](#post-apipollspolliddelete).
+- `user_vote_option_id`, `can_vote`, `can_unvote` and `can_delete` are the caller's own. `can_unvote` (the vote may be taken back) is also false when `websrv.comment_polls_unvote` is off. `can_vote` is false for guests, for anonymous identities without `anonymous_permissions.poll_vote`, and on closed polls (`expires_at` in the past).
 
 ### `POST /api/polls/attach/:commentId`
 
-Add a poll to a comment. The web client posts the comment with `has_poll=1` and then calls this.
+Add a poll to an existing comment.
 
 - **Auth**: the comment's author, or a Moderator.
-- **Params**: `poll` (body, required), either as a JSON object in a JSON request or as a JSON string in a form request:
-  - `question` (string, required)
-  - `options` (array of 2 to 10 strings, required). Empty strings are removed before the count is checked.
+- **Params**: `poll` (body), either as a JSON object in a JSON request or as a JSON string in a form request:
+  - `question` (string, required, up to 200 characters)
+  - `options` (array of 2 to 10 strings, up to 100 characters each, required). Empty strings are removed before the count is checked. Options must differ (ignoring case).
   - `is_anonymous` (boolean, optional, default `true`). When false, voters' names are shown.
-- **Response**:
-  ```json
-  {"success": true, "poll": {"id": 12, "question": "Best format?", "is_anonymous": true,
-   "options": [{"id": 40, "text": "webm", "sort_order": 0, "vote_count": 0, "voters": []}],
-   "total_votes": 0, "user_vote_option_id": null}}
-  ```
-- **Errors**: 409 when the comment already has a poll; 400 for invalid poll JSON or data.
-- **Notes**: the API cannot set `expires_at`, so polls created here never expire.
+
+  The plain form fields of `POST /api/comments` (`poll_question`, `poll_options`, `poll_anonymous`) work too. The question and the options go through the word filter.
+- **Response**: `{"success": true, "poll": {...}}` ([poll object](#the-poll-object)). Sends a `comments` event of type `poll`.
+- **Errors**: 409 when the comment already has a poll; 400 with a `message` saying what is wrong with the poll.
+- **Notes**: the API cannot set `expires_at`, so polls created here never close.
 
 ```bash
 curl -X POST https://your.host/api/polls/attach/813 \
@@ -591,24 +611,35 @@ curl -X POST https://your.host/api/polls/attach/813 \
 
 A poll with its current counts.
 
-- **Auth**: Public. `user_vote_option_id` is filled in when the caller is logged in.
-- **Response**: `{"success": true, "poll": {"id": 12, "comment_id": 813, "question": "...", "expires_at": null, "is_anonymous": false, "options": [{"id": 40, "text": "webm", "sort_order": 0, "vote_count": 3, "voters": [{"username": "bob", "avatar": null, "avatar_file": null}]}], "total_votes": 3, "user_vote_option_id": 40}}`. `voters` is only present for polls that are not anonymous.
+- **Auth**: Public.
+- **Response**: `{"success": true, "poll": {...}}` ([poll object](#the-poll-object)).
+
+### `GET /api/polls/:pollId/voters`
+
+Everyone who voted for one option of a public poll, newest vote first (up to 2000).
+
+- **Auth**: Public.
+- **Params**: `option` (query, required): the option's id.
+- **Response**: `{"success": true, "option": {"id": 40, "text": "webm", "vote_count": 8}, "voters": [{"username": "bob", "display_name": "Bob", "avatar": null, "avatar_file": null}]}`
+- **Errors**: 404 when the option isn't this poll's, the poll is anonymous, or the caller sees the site anonymized.
 
 ### `POST /api/polls/:pollId/vote`
 
-Vote, or change your vote.
+Vote, move your vote, or take it back.
 
 - **Auth**: Logged in. Anonymous identities need `anonymous_permissions.poll_vote`.
-- **Params**: `option_id` (body, required). Must be an option of this poll; otherwise 400.
-- **Response**: `{"success": true, "is_anonymous": true, "options": [{"id": 40, "text": "webm", "sort_order": 0, "vote_count": 4}], "total_votes": 4, "user_vote_option_id": 40}`
-- **Notes**: voting on an expired poll returns 403 `"Poll has expired"`.
+- **Params** (body): `option_id` to vote for that option (it must belong to this poll, otherwise 400), or `remove=1` to take your vote back.
+- **Response**: `{"success": true, "poll": {...}}` ([poll object](#the-poll-object)) as it is after the vote. Sends a `comments` event of type `poll`.
+- **Errors**: 401 for guests; 403 `"This poll is closed"`; 403 `"Votes can't be taken back"` for `remove=1` when `websrv.comment_polls_unvote` is `false`; 400 without `option_id` or `remove`.
+- **Notes**: a plain form post with a `back` field gets a redirect back instead (see the request notes at the top).
 
 ### `POST /api/polls/:pollId/delete`
 
 Delete a poll.
 
-- **Auth**: the author of the poll's comment, or a Moderator.
-- **Response**: `{"success": true}`. Sends a `comments` event of type `poll_deleted`.
+- **Auth**: the author of the poll's comment, or a Moderator. A Moderator deleting someone else's poll is recorded in the audit log (`delete_poll`).
+- **Response**: `{"success": true, "poll_id": 12, "comment_id": 813, "item_id": 5, "comment_deleted": false}`. Sends a `comments` event of type `poll_deleted`.
+- **Notes**: when the comment had no text and no files, it is deleted too (`comment_deleted: true`, and a `comments` event of type `delete`), so no empty comment stays behind.
 
 ---
 
@@ -874,7 +905,7 @@ curl -N -H "Cookie: session=..." "https://your.host/api/notifications/stream?tab
 | `global_chat_topic` | Everyone | `{topic}` |
 | `global_chat_background` | Everyone | `{background}` |
 | `global_chat_presence` | Everyone, whenever a stream opens or closes | `{users: [{id, username, display_name, avatar_file, avatar, username_color}], guestCount}`. `guestCount` is the number of distinct guest IP addresses. |
-| `comments` | Everyone | `data.type` is one of: `comment` (a new comment: `id`, `item_id`, `item_slug`, `parent_id`, `body` truncated to 500 characters, author fields, `files`, `video_time`, `is_anon`, `anon_short_fingerprint`); `edit` (`comment_id`, `content`, and `item_id` except for edits caused by attachment removal); `delete` (`item_id`, `comment_id`); `poll_deleted` (`poll_id`, `comment_id`). |
+| `comments` | Everyone | `data.type` is one of: `comment` (a new comment: `id`, `item_id`, `item_slug`, `parent_id`, `body` truncated to 500 characters, author fields, `files`, `video_time`, `is_anon`, `anon_short_fingerprint`); `edit` (`comment_id`, `content`, and `item_id` except for edits caused by attachment removal); `delete` (`item_id`, `comment_id`); `poll` (a poll was created or voted on: `poll_id`, `comment_id`, `item_id`; fetch it with `GET /api/polls/:pollId`, since it differs per viewer); `poll_deleted` (`poll_id`, `comment_id`, `item_id`). A new comment with a poll also has `poll_id`. |
 | `activity` | Clients allowed to see the item: public items, or the author, item owner and staff | A comment summary for the activity sidebar. Usually arrives **twice** per comment: a short version from a database trigger, then a full version with rating and `is_long`. De-duplicate by `id`. |
 | `warning` | The warned user | `{warning_id, reason}`. Live warnings also include `user_id`. |
 | `banned` | The banned user, IP or fingerprint | `{reason, expires, redirect: "/banned"}`. The stream closes right after. |

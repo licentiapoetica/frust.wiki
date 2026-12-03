@@ -223,6 +223,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.allow_comment_deletion` | boolean | `false` | Let users delete their own comments. |
 | `websrv.enable_comment_polls` | boolean | `false` | Enable polls in comments. |
 | `websrv.default_comment_display_mode` | integer | `1` | Default comment display: `0` tree, `1` linear. Code default: `0`. |
+| `websrv.comment_polls_unvote` | boolean | `true` | Let voters take their poll vote back. When `false`, a vote can still be moved to another option but not withdrawn. |
 | `websrv.expose_repost_links_to_guests` | boolean | `false` | Show the repost information row to visitors who are not logged in. |
 
 ### Features
