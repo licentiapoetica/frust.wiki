@@ -15,7 +15,11 @@ f0ckm is for its maintainer's own sites **and** for other people who install it.
 - [Frontends](#frontends)
 - [Rules for new code](#rules-for-new-code)
 - [Order of the work](#order-of-the-work)
-- [Still open](#still-open)
+- [Configuration](#configuration)
+- [Frontends: shared building blocks](#frontends-shared-building-blocks)
+- [Live events and caches](#live-events-and-caches)
+- [Monitoring](#monitoring)
+- [Order of the work, second round](#order-of-the-work-second-round)
 
 ## How changes land
 
@@ -110,11 +114,33 @@ Each step is its own pull request, in this order:
 5. `install.sh update`
 6. CLAUDE.md: the scaling rules, the new schema rule and the pull request workflow
 
-## Still open
+## Configuration
 
-These are for a later session:
+Decided on 2026-12-03, in the second round.
 
-- the split between `config.yaml` and the settings in the database, as other admins see it
-- what working without JavaScript and five frontends cost each new feature
-- the single live socket and the in-memory caches, beyond what [[Scaling]] covers
-- observability: logs, metrics and errors
+- **`config.yaml` covers how the server runs:** database, paths, secrets, bots, proxy, Tor. **The admin panel covers how the site behaves:** registration, limits, texts, branding, features on and off. Behaviour settings move from `config.yaml` to the panel step by step, and the places where both set the same thing go away.
+- **A moved setting keeps its value.** On the first start after the move, the value in `config.yaml` becomes the panel value. From then on the file key is ignored, the log says so once, and `f0ckm config-update` removes it from `config.yaml` and the example.
+- **First move: the feature switches,** about 27 of them, on one panel page. These stay in `config.yaml`: `enable_tor_hs` (needs the Tor container), `private_society` with its gate settings, and `public_nsfw` / `public_untagged` (what guests see is decided at install).
+
+## Frontends: shared building blocks
+
+- All five frontends stay the same tier, with every feature. To keep that affordable, a feature becomes **one shared building block**: a server-rendered partial with stable class names, plus one shared script that relies only on `data-*` hooks. Each frontend styles it in its own CSS. Where its look needs other markup, it puts its own copy of the partial at the same path, and the template lookup prefers it. Polls already work this way (`snippets/comment-poll.html`).
+- **Comments come first, f0ckm included,** one pull request per frontend: the shared block and f0ckm first, then f0ckgle, f0ckyou, f0ckv2 and w0bm. Each is checked with JavaScript on and off.
+- **Everything keeps working without JavaScript.** The no-JS form and its JavaScript version are written once, in the block.
+
+## Live events and caches
+
+- One app server for now; no work on this. Live events already go through `pg_notify`. The rules for new code (CLAUDE.md, [[Scaling]]) keep the step to several servers cheap. The seven in-memory caches get checked when a second server is actually needed.
+
+## Monitoring
+
+- **`/healthz`** answers `200 ok` while the server runs and its database answers, `503` otherwise. The app container has a Docker healthcheck on it.
+- **A watchdog in the app** exits when the server itself stops running its tasks for a minute (`F0CKM_WATCHDOG_SECS`), and Docker's restart policy starts it again. A database outage doesn't restart anything: it only shows in `/healthz`.
+- **Errors** (error level only; warnings stay in the log) are kept grouped by kind in the database: count, first and last seen, the latest message. Kinds not seen for 30 days are removed. The list is at `/admin/errors`, for admins only.
+- **Admins get a notification** when a kind of error is new, or comes back after a quiet day, at most once a day per kind. It follows the "system notifications" and do-not-disturb settings.
+
+## Order of the work, second round
+
+1. Monitoring
+2. The feature switches into the panel
+3. Comments as a shared block (five pull requests)
