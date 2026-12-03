@@ -8,7 +8,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 ## Feature switches
 
-The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, and the upload rules) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
+The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules and the comment settings) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
 
 When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
@@ -73,7 +73,7 @@ These keys sit at the top level of the file, not under `main` or `websrv`. Sever
 |---|---|---|---|
 | `enable_pdf` | boolean | `false` | **[Admin panel](#feature-switches).** Allow PDF uploads. `application/pdf` must also be listed in `allowedMimes` and `mimes`, otherwise the upload is rejected earlier. |
 | `enable_nsfl` | boolean | `false` | Enable the NSFL rating. Uploads rated NSFL are rejected while this is off. At startup the code checks that the tag with id `nsfl_tag_id` is called `nsfl` and warns if not. |
-| `enable_comments` | boolean | `true` | `false` disables comments site-wide: comment routes are blocked and the comment UI is hidden. |
+| `enable_comments` | boolean | `true` | **[Admin panel](#feature-switches).** `false` disables comments site-wide: comment routes are blocked and the comment UI is hidden. |
 | `enable_private_uploads` | boolean | `true` | **[Admin panel](#feature-switches).** Allow upload visibility other than public (1 = unlisted, 2 = private). When `false` every upload is public. |
 | `enable_expiring_uploads` | boolean | `true` | **[Admin panel](#feature-switches).** Allow uploads with an expiry time (a preset or a custom amount, at least 1 minute), after which they are deleted, and burn-after-read uploads. |
 | `default_upload_visibility` | integer | `0` | **[Admin panel](#feature-switches).** Default visibility for new uploads: `0` public, `1` unlisted, `2` private. A user's own default setting takes precedence when `allow_user_upload_visibility` is on. |
@@ -194,7 +194,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.enable_profile_description` | boolean | `true` | **[Admin panel](#feature-switches).** Let users set a profile description. |
 | `websrv.user_banner_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Let users upload a profile banner. |
 | `websrv.comment_banner_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Show user banners on comments (requires `user_banner_enabled`). |
-| `websrv.comment_banner_max_height` | integer (px) | `300` | Maximum height of banners on comments. |
+| `websrv.comment_banner_max_height` | integer (px) | `300` | **[Admin panel](#feature-switches).** Maximum height of banners on comments. |
 
 ### Uploads
 
@@ -220,18 +220,18 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `websrv.allowed_comment_images` | list of strings | `[i.imgur.com, tenor.com, giphy.com]` | Hosts whose images may be embedded in comments. Also allowed (with the site host) as global chat backgrounds. |
-| `websrv.embed_youtube_in_comments` | boolean | `true` | Default for the per-user setting that embeds YouTube links in comments. |
+| `websrv.allowed_comment_images` | list of strings | `[i.imgur.com, tenor.com, giphy.com]` | **[Admin panel](#feature-switches).** Hosts whose images may be embedded in comments. Also allowed (with the site host) as global chat backgrounds. |
+| `websrv.embed_youtube_in_comments` | boolean | `true` | **[Admin panel](#feature-switches).** Default for the per-user setting that embeds YouTube links in comments. |
 | `websrv.allow_fileupload_comments` | boolean | `true` | **[Admin panel](#feature-switches).** Allow file attachments in comments. |
-| `websrv.fileupload_comments_multifile` | boolean | `true` | Allow more than one attachment per comment. |
-| `websrv.fileupload_comments_size` | integer (bytes) | `104857600` | Maximum size per comment attachment (multiplied by `main.adminmultiplier` for admins). Code default: 10 MiB. |
-| `websrv.fileupload_comments_max` | integer | `5` | Maximum attachments per comment. Only enforced in the browser. |
+| `websrv.fileupload_comments_multifile` | boolean | `true` | **[Admin panel](#feature-switches).** Allow more than one attachment per comment. |
+| `websrv.fileupload_comments_size` | integer (bytes) | `104857600` | **[Admin panel](#feature-switches).** Maximum size per comment attachment (multiplied by `main.adminmultiplier` for admins). Code default: 10 MiB. |
+| `websrv.fileupload_comments_max` | integer | `5` | **[Admin panel](#feature-switches).** Maximum attachments per comment. Only enforced in the browser. |
 | `websrv.fileupload_comments_mode` | string | `attachment` | Passed to the browser, but no client code reads it. Purpose unclear. |
-| `websrv.fileupload_comments_mimes` | list of strings | `[image, video, audio]` | Allowed attachment categories, same format as `allowedMimes`. |
+| `websrv.fileupload_comments_mimes` | list of strings | `[image, video, audio]` | **[Admin panel](#feature-switches).** Allowed attachment categories, same format as `allowedMimes`. |
 | `websrv.allow_comment_deletion` | — | — | **Removed.** Whether members may delete their own comments is the **Delete own comments** permission (admin panel → Permissions). When a server first starts with this change, a switch that was off (the default) takes that permission away from every role, group and account once, so nothing changes; a switch that was on leaves the permission as it was. |
 | `websrv.enable_comment_polls` | boolean | `false` | **[Admin panel](#feature-switches).** Enable polls in comments. |
-| `websrv.comment_polls_unvote` | boolean | `true` | Let voters take their poll vote back. When `false`, a vote can still be moved to another option but not withdrawn. |
-| `websrv.default_comment_display_mode` | integer | `1` | Default comment display: `0` tree, `1` linear. Code default: `0`. |
+| `websrv.comment_polls_unvote` | boolean | `true` | **[Admin panel](#feature-switches).** Let voters take their poll vote back. When `false`, a vote can still be moved to another option but not withdrawn. |
+| `websrv.default_comment_display_mode` | integer | `1` | **[Admin panel](#feature-switches).** Default comment display: `0` tree, `1` linear. Code default: `0`. |
 | `websrv.expose_repost_links_to_guests` | boolean | `false` | Show the repost information row to visitors who are not logged in. |
 
 ### Features
