@@ -422,7 +422,7 @@ Approves a pending request. This generates a token and notifies the requester.
 
 ### Account applications
 
-With registration closed and applications on (`registration_applications`), `POST /register` without a `token` takes `application` (the message, 20 to 1000 characters) and optionally `email`, and stores an application instead of an account. Admins get an `account_application` notification and review them on `/admin/applications`. The applicant logs in with the chosen name and password to see the state ("still under review" / "declined"). Per IP: one pending application, and 7 days pause after a declined one. Decided applications are deleted after 30 days, unanswered ones after 90.
+With registration closed and applications on (`registration_applications`), `POST /register` without a `token` takes `application` (the message, 20 to 1000 characters) and optionally `email`, and stores an application instead of an account. Admins get an `account_application` notification and review them on `/admin/applications`. An approved applicant who left an email gets a mail (when SMTP is set up); a declined one gets none. The applicant logs in with the chosen name and password to see the state ("still under review" / "declined"). Per IP: one pending application, and 7 days pause after a declined one. Decided applications are deleted after 30 days, unanswered ones after 90.
 
 ### `POST /api/v2/admin/applications/approve`
 
