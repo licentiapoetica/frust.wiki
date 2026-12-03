@@ -138,8 +138,8 @@ Decided on 2026-12-03, in the second round.
 
 - **`/healthz`** answers `200 ok` while the server runs and its database answers, `503` otherwise. The app container has a Docker healthcheck on it.
 - **A watchdog in the app** exits when the server itself stops running its tasks for a minute (`F0CKM_WATCHDOG_SECS`), and Docker's restart policy starts it again. A database outage doesn't restart anything: it only shows in `/healthz`.
-- **Errors** (error level only; warnings stay in the log) are kept grouped by kind in the database: count, first and last seen, the latest message. Kinds not seen for 30 days are removed. The list is at `/admin/errors`, for admins only.
-- **Admins get a notification** when a kind of error is new, or comes back after a quiet day, at most once a day per kind. It follows the "system notifications" and do-not-disturb settings.
+- **Errors and warnings** are kept grouped by kind in the database: count, first and last seen, the latest message, and the request and who sent it. Kinds not seen for 30 days are removed. The list is at `/admin/errors`, with an Errors and a Warnings tab, for admins only.
+- **Admins get a notification** (for errors only, never for warnings) when a kind of error is new, or comes back after a quiet day, at most once a day per kind. It follows the "system notifications" and do-not-disturb settings.
 
 ## Order of the work, second round
 
