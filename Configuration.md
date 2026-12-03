@@ -18,6 +18,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 - [admins](#admins)
 - [mimes](#mimes)
 - [apis](#apis)
+- [remote](#remote)
 - [smtp](#smtp)
 - [recaptcha](#recaptcha)
 - [Other keys not in the example config](#other-keys-not-in-the-example-config)
@@ -222,8 +223,8 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.fileupload_comments_mimes` | list of strings | `[image, video, audio]` | Allowed attachment categories, same format as `allowedMimes`. |
 | `websrv.allow_comment_deletion` | boolean | `false` | Let users delete their own comments. |
 | `websrv.enable_comment_polls` | boolean | `false` | Enable polls in comments. |
-| `websrv.default_comment_display_mode` | integer | `1` | Default comment display: `0` tree, `1` linear. Code default: `0`. |
 | `websrv.comment_polls_unvote` | boolean | `true` | Let voters take their poll vote back. When `false`, a vote can still be moved to another option but not withdrawn. |
+| `websrv.default_comment_display_mode` | integer | `1` | Default comment display: `0` tree, `1` linear. Code default: `0`. |
 | `websrv.expose_repost_links_to_guests` | boolean | `false` | Show the repost information row to visitors who are not logged in. |
 
 ### Features
@@ -306,6 +307,46 @@ The `sql` object is passed straight to the [postgres.js](https://github.com/pors
 |---|---|---|---|
 | `apis` | object | `{}` | Endpoints for an external NSFW classifier (`apis.nsfw1` and `apis.nsfw2`, each `{url, headers}`). The module that uses them is imported but never called, so this has no effect at the moment. |
 
+## remote
+
+A remote f0ck (f0ck-rs, API v3) as a data source: f0ckm shows that site's content as your account there sees it, so you can try f0ckm with real content.
+
+`f0ckm remote-sync` logs in and copies the remote's items, tags, ratings, uploaders and favs into the database, no media. Media files, thumbnails and cover art are streamed through from the remote whenever they are viewed (Range requests included, so videos seek), and nothing is written to disk; blurred thumbnails are made per request in `tmp/` and removed again. With `remote.store_media` the first request instead fetches the file and keeps it in `b/`, `t/` and `ca/` like an upload, and a remote item without a thumbnail gets one made here from its file. The table `remote_items` maps each mirrored item to its remote id.
+
+- Uploaders, taggers and fav users become local accounts that can't log in (password `!`). A remote login that also exists here maps to that local account, so your own remote items and favs land on your local account if the logins match.
+- Their avatars come along: shown from the remote like the media (streamed, or kept in `a/` with `store_media`). An account that has its own avatar here keeps it.
+- Chat details are not kept: every mirrored item's channel and network read `redacted`, Telegram sources (`tg://…`) are dropped, and uploads whose uploader is only a numeric Telegram id belong to one `redacted` account. Each sync also redacts rows mirrored before this and deletes the accounts it had made for Telegram ids.
+- The remote wins: each sync replaces a mirrored item's tags with the remote's.
+- Use a test database if you don't want the remote's accounts in your real one.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `remote.enabled` | boolean | `false` | Turns the remote source on (sync and fetching media on demand). |
+| `remote.url` | string | `https://f0ck.example` | Base URL of the remote site (`http://` or `https://`). |
+| `remote.token` | string | `""` | An access token, used instead of logging in, so your password is never on this server. Log in on the remote site in a browser with "keep me signed in" (the token is then valid for 20 years, otherwise 12 hours) and copy `f0ck.access_token` from the site's local storage (developer tools → Application/Storage). `F0CKM_REMOTE_TOKEN` overrides it. Anyone who has it can use the remote as you until it expires; changing your password there doesn't revoke it. |
+| `remote.username` | string | `""` | Your login on the remote (when no token is set). |
+| `remote.password` | string | `""` | Your password there. The `F0CKM_REMOTE_PASSWORD` environment variable overrides it. |
+| `remote.mode` | integer | `3` | What the remote shows: `0` sfw, `1` nsfw, `2` untagged, `3` all. |
+| `remote.types` | list | `[]` | Only sync these kinds: any of `video`, `image`, `audio` (e.g. `[video]`). Each kind is synced on its own, from the remote's feed for that kind. Empty: everything. Items of a kind you drop later stay until `f0ckm remote-sync --prune`. |
+| `remote.redact_src` | boolean / `admins` | `false` | `true`: don't keep the mirrored items' source URLs; each sync also blanks the ones mirrored before (for good). `admins`: keep them, but show them to admins only (item page in every frontend, scroller, and the `src:` / `has:src` search, so nobody else can find items by source). Takes effect right away, no sync needed. |
+| `remote.keep_ids` | boolean | `true` | Insert items under the remote's ids where they are free here, so `/123` is the same item on both sites. Otherwise (or when taken) the next local id is used. |
+| `remote.interval` | integer | `0` | Minutes between syncs while the server runs. New items are announced live like uploads. `0`: only `f0ckm remote-sync`. |
+| `remote.watch` | integer | `0` | Seconds between checks for new posts on the remote while the server runs (at least `10`). Each check asks the remote only for items newer than the newest one mirrored (one small request when there's nothing new) and mirrors them right away, announced live like uploads. It doesn't refresh tags of older items; use `remote.interval` or `remote-sync` for that. The two never run at the same time. `0`: off. |
+| `remote.store_media` | boolean | `false` | Keep viewed media in `b/`, `t/`, `ca/` (faster after the first view, but fills the disk). Off: stream everything from the remote every time. |
+| `remote.max_media_mb` | integer | `1024` | With `store_media`: larger media files aren't kept. |
+
+Commands:
+
+| Command | Description |
+|---|---|
+| `f0ckm remote-sync` | Mirror new items, and refresh the newest 300 (tags added since). Resumes where an interrupted run stopped. |
+| `f0ckm remote-sync --limit 50` | Stop after 50 new items, for a quick look. |
+| `f0ckm remote-sync --thumbs` | With `store_media`: fetch the thumbnails of new items right away instead of on first view. |
+| `f0ckm remote-sync --full` | Walk the whole remote and refresh every mirrored item. |
+| `f0ckm remote-sync --watch [--every <seconds>]` | Sync, then keep watching the remote for new posts and mirror them as they come, every `--every` seconds (else `remote.watch`, else 30; at least 10). New items show up live on the running site. Ctrl-C stops. |
+| `f0ckm remote-sync --prune [--yes]` | Delete the mirrored items whose kind isn't in `remote.types` (and their files), and the accounts made for remote users that have nothing left. |
+| `f0ckm remote-sync --purge [--yes]` | Start over: delete every item mirrored from `remote.url`, its files, and the accounts made for remote users (listed first; an account that has anything outside the mirrored items is kept). The next `remote-sync` starts from scratch. |
+
 ## smtp
 
 | Key | Type | Default | Description |
@@ -367,6 +408,8 @@ The app does not load `.env` itself. Docker Compose reads it. For a bare-metal i
 | `CONTAINER` | none | `true` forces `main.development` off. |
 | `TZ` | `main.timezone` | Process time zone. If set, `main.timezone` is ignored. |
 | `GIT_HASH` | `unknown` | Version string shown in the UI. If `unknown`, the app tries `git rev-parse`. |
+| `F0CKM_REMOTE_TOKEN` | `remote.token` | Access token for the [remote](#remote) source. |
+| `F0CKM_REMOTE_PASSWORD` | `remote.password` | Password for the [remote](#remote) source. |
 | `DM_ATTACHMENT_DIR` | `<storage>/e` | Directory for DM attachments. |
 | `PATH` | system | Searched for `curl_<browser><version>` impersonation binaries (see `main.curl_impersonate`). |
 
@@ -380,6 +423,11 @@ The app does not load `.env` itself. Docker Compose reads it. For a bare-metal i
 | `VIRTUAL_HOST` | `localhost` | Host name nginx-proxy routes to the app (`VIRTUAL_PORT` is fixed to 1337). |
 | `LETSENCRYPT_HOST` | empty | Host name to request a certificate for (acme-companion). |
 | `LETSENCRYPT_EMAIL` | empty | Contact email for Let's Encrypt. |
+| `COMPOSE_FILE` | `docker-compose.yml` | `docker-compose.yml:docker-compose.anubis.yml` puts the [Anubis](https://anubis.techaro.lol) bot protection in front of the app (`ANUBIS=1 ./install.sh` sets it). Browsers solve a proof of work once per IP; needs JavaScript, the .onion bypasses it. nginx-proxy then routes the domain to the `f0ckm-anubis` container; an own proxy forwards to `127.0.0.1:8923` with `X-Real-IP` set. Rules: `config/anubis/botPolicy.yaml`. |
+| `ANUBIS_KEY` | empty | 64 hex characters (`openssl rand -hex 32`) signing Anubis' pass cookies. Empty: a new key on every start, so everyone is checked again after a restart. |
+| `ANUBIS_DOMAINS` | `localhost` | Comma-separated domains Anubis may send visitors back to after the check. Every domain the site is reached under must be listed, or visitors get "redirect domain not allowed". `install.sh` writes the site's domain here when it turns Anubis on; with an own proxy and no domain known to the installer, set it yourself. |
+| `ANUBIS_TAG` | `v1.28.2` | Anubis image tag. |
+| `ANUBIS_COOKIE_TIME` | `168h` | How long a passed check lasts. |
 | `UID`, `GID` | `1000` | User/group the app container runs as. Should own `f0ckm-data/`. |
 | `f0ckm_IMAGE` | `f0ckm` | Image name of the app container. |
 | `f0ckm_TAG` | `latest` | Image tag. Also passed to the app as `GIT_HASH`. |
