@@ -6,6 +6,8 @@
 
 **[[Scaling]]**
 
+**[[Decisions]]**
+
 **[[API]]**
 - [[Items, tags and uploads|API-Content]]
 - [[Account and settings|API-Account-and-Settings]]
