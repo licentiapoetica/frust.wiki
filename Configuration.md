@@ -8,7 +8,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 ## Feature switches
 
-The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules and the comment settings) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
+The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings and registration) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
 
 When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
@@ -169,9 +169,9 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `websrv.open_registration` | boolean | `false` | Whether registration is open. **Only used when `open_registration_web_toggle` is `false`.** Otherwise the admin panel toggle (`registration_open` site setting) decides. With registration closed, an invite token is required. |
-| `websrv.open_registration_web_toggle` | boolean | `false` | When not `false`, admins open and close registration in the admin panel and `open_registration` is ignored. Code default: `true`. |
-| `websrv.open_registration_require_mail_andor_token` | boolean | `false` | With open registration, require a valid email (account activated by mail link) or an invite token. When `false`, username and password are enough and the account is active immediately. |
+| `websrv.open_registration` | boolean | `false` | **Gone.** The dashboard's Registration switch alone decides whether registration is open. A value config.yaml decided with (`open_registration_web_toggle: false`) was carried over into that switch once. |
+| `websrv.open_registration_web_toggle` | boolean | `false` | **Gone.** The dashboard's Registration switch alone decides whether registration is open. A value config.yaml decided with (`open_registration_web_toggle: false`) was carried over into that switch once. |
+| `websrv.open_registration_require_mail_andor_token` | boolean | `false` | **[Admin panel](#feature-switches).** With open registration, require a valid email (account activated by mail link) or an invite token. When `false`, username and password are enough and the account is active immediately. |
 | `websrv.registration_applications` | boolean | `false` | With registration closed, visitors without an invite token can apply with a message (20 to 1000 characters); admins approve or decline under `/admin/applications`. Only the value until the admin panel toggle is saved (`registration_applications` site setting). |
 | `websrv.registration_applications_require_email` | boolean | `false` | Applications need an email address. Only the value until the admin panel toggle is saved (`applications_require_email` site setting). |
 | `websrv.private_society` | boolean | `false` | Require login for the whole site. Visitors who are not logged in get a fake error "gate" page, and AJAX requests get a 502. Login, registration and static assets stay reachable. |
@@ -182,14 +182,14 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.public_nsfw` | boolean | `false` | Let visitors who are not logged in see NSFW items. |
 | `websrv.public_untagged` | boolean | `false` | Let visitors who are not logged in see unrated (untagged) items. |
 | `websrv.enable_tor_hs` | boolean | `true` | When `false`, requests arriving via a .onion host get 503. When `true` and `main.onion` is set, the `Onion-Location` header is sent. |
-| `websrv.inactivity_ban_days` | integer | `60` | Permanently ban regular accounts (not admins or moderators) that have not been seen for this many days, and end their sessions. Checked every 6 hours. `0` or unset disables it. |
+| `websrv.inactivity_ban_days` | integer | `60` | **[Admin panel](#feature-switches).** Permanently ban regular accounts (not admins or moderators) that have not been seen for this many days, and end their sessions. Checked every 6 hours. `0` or unset disables it. |
 | `websrv.enable_user_api_keys` | boolean | `true` | **[Admin panel](#feature-switches).** Let users create personal API keys (`X-API-Key` uploads). |
 | `websrv.enable_user_invites` | boolean | `true` | **[Admin panel](#feature-switches).** Let eligible users create invite tokens. |
-| `websrv.user_invite_slots` | integer | `2` | Invite tokens per user. A slot frees up 30 days after its token is used. Code default: `2`. |
-| `websrv.invite_criteria.uploads` | integer | `10` | Minimum uploads before a user may invite. Code default: `150`. |
-| `websrv.invite_criteria.age_days` | integer | `10` | Minimum account age in days. Code default: `30`. |
-| `websrv.invite_criteria.comments` | integer | `10` | Minimum comments. Code default: `66`. |
-| `websrv.invite_criteria.tags` | integer | `10` | Minimum tags added. Code default: `200`. |
+| `websrv.user_invite_slots` | integer | `2` | **[Admin panel](#feature-switches).** Invite tokens per user. A slot frees up 30 days after its token is used. Code default: `2`. |
+| `websrv.invite_criteria.uploads` | integer | `10` | **[Admin panel](#feature-switches).** Minimum uploads before a user may invite. Code default: `150`. |
+| `websrv.invite_criteria.age_days` | integer | `10` | **[Admin panel](#feature-switches).** Minimum account age in days. Code default: `30`. |
+| `websrv.invite_criteria.comments` | integer | `10` | **[Admin panel](#feature-switches).** Minimum comments. Code default: `66`. |
+| `websrv.invite_criteria.tags` | integer | `10` | **[Admin panel](#feature-switches).** Minimum tags added. Code default: `200`. |
 | `websrv.enable_data_export` | boolean | `true` | **[Admin panel](#feature-switches).** Let registered users export their data from settings. |
 | `websrv.enable_profile_description` | boolean | `true` | **[Admin panel](#feature-switches).** Let users set a profile description. |
 | `websrv.user_banner_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Let users upload a profile banner. |
