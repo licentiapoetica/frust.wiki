@@ -8,7 +8,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 ## Feature switches
 
-The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs and how long data is kept) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
+The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs, how long data is kept, and the appearance) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
 
 When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
@@ -80,7 +80,7 @@ These keys sit at the top level of the file, not under `main` or `websrv`. Sever
 | `allow_user_upload_visibility` | boolean | `true` | **[Admin panel](#feature-switches).** Let users choose visibility per upload (form field or `X-Upload-Visibility` header) and set their own default. When `false`, `default_upload_visibility` is always used. |
 | `enable_item_slugs` | boolean | `true` | Address items by a random 11-character slug instead of the numeric ID. Missing slugs are backfilled at startup. |
 | `enable_anonymous_access` | boolean | `true` | **[Admin panel](#feature-switches).** Let visitors use the site through an anonymous identity (tied to a device fingerprint) without registering. What they may do is set by `anonymous_permissions`. When `false`, existing anonymous sessions are logged out. |
-| `onara` | boolean | `false` | Default for the per-user "Onara viewer" (opens items in a fullscreen modal instead of the item page). Users can always change it themselves. |
+| `onara` | boolean | `false` | **[Admin panel](#feature-switches).** Default for the per-user "Onara viewer" (opens items in a fullscreen modal instead of the item page). Users can always change it themselves. |
 
 ## anonymous_permissions
 
@@ -120,32 +120,39 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `websrv.port` | string or integer | `"1337"` | HTTP listen port. The Docker setup expects 1337. |
-| `websrv.language` | string | `en` | Default UI language: `en`, `de`, `nl` or `zange`. Code default: `en`. |
+| `websrv.language` | string | `en` | **[Admin panel](#feature-switches).** Default UI language: `en`, `de`, `nl` or `zange`. Code default: `en`. |
 | `websrv.allow_language_change` | boolean | `true` | **[Admin panel](#feature-switches).** Let users choose their own language in settings. |
 | `websrv.cache` | boolean | `false` | Only toggled by an admin bot command (`cache`). Nothing else reads it, so it has no effect. |
-| `websrv.eps` | integer | `155` | Items per page in feeds (entries per site). Required: there is no fallback for the main feed. |
-| `websrv.default_thumb_size` | string | `m` | Default thumbnail size in the grid: `s`, `m`, `l` or `xl`. Code default: `m`. |
-| `websrv.background` | boolean | `true` | Default for the per-user animated background. Code default: `true`. |
-| `websrv.description` | string | `Example Description` | Default meta description of pages. Code default: `The webs dumpster`. |
-| `websrv.themes` | list of strings | `[amoled]` | Themes users can pick from. The first entry is the fallback for unknown theme names. |
-| `websrv.theme` | string | `amoled` | Default theme. Code default: `f0ck`. |
-| `websrv.default_font` | string | `""` | File name of a font in the fonts directory (`/s/fonts/`) used as the default font. Empty means the theme font. Fonts can be uploaded in the admin panel (Tools → Fonts). |
-| `websrv.default_layout` | string | `legacy` | Default item page layout: `legacy` or `modern`. Any value other than `legacy` means modern. Code default: `modern`. |
+| `websrv.eps` | integer | `155` | **[Admin panel](#feature-switches).** Items per page in feeds (entries per site). Required: there is no fallback for the main feed. |
+| `websrv.default_thumb_size` | string | `m` | **[Admin panel](#feature-switches).** Default thumbnail size in the grid: `s`, `m`, `l` or `xl`. Code default: `m`. |
+| `websrv.background` | boolean | `true` | **[Admin panel](#feature-switches).** Default for the per-user animated background. Code default: `true`. |
+| `websrv.description` | string | `Example Description` | **[Admin panel](#feature-switches).** Default meta description of pages. Code default: `The webs dumpster`. |
+| `websrv.themes` | list of strings | `[amoled]` | **[Admin panel](#feature-switches).** Themes users can pick from. The first entry is the fallback for unknown theme names. |
+| `websrv.theme` | string | `amoled` | **[Admin panel](#feature-switches).** Default theme. Code default: `f0ck`. |
+| `websrv.frontend` | string | `f0ckm` | **[Admin panel](#feature-switches).** The frontend new visitors get (`f0ckm` or an installed one). |
+| `websrv.frontend_switch` | boolean | `true` | **[Admin panel](#feature-switches).** Visitors may switch to another frontend (`/frontend/<name>`). |
+| `websrv.frontends` | list | `[]` | **[Admin panel](#feature-switches).** The frontends visitors may switch to; empty: all installed ones. The site's own frontend is always available. |
+| `websrv.languages` | list | `[en, de, nl, zange]` | **[Admin panel](#feature-switches).** The languages visitors may pick; empty: all of them. The default language is always offered. |
+| `websrv.bad_apple.enabled` | boolean | `true` | **[Admin panel](#feature-switches).** The Konami code (and links to `#bad-apple`) plays Bad Apple. |
+| `websrv.bad_apple.theme` | string | `classic` | **[Admin panel](#feature-switches).** The player's window: `win10`, `classic`, `xp` or `breeze`. |
+| `websrv.bad_apple.sound` | boolean | `true` | **[Admin panel](#feature-switches).** `false` plays it silently. |
+| `websrv.default_font` | string | `""` | **[Admin panel](#feature-switches).** File name of a font in the fonts directory (`/s/fonts/`) used as the default font. Empty means the theme font. Fonts can be uploaded in the admin panel (Tools → Fonts). |
+| `websrv.default_layout` | string | `legacy` | **[Admin panel](#feature-switches).** Default item page layout: `legacy` or `modern`. Any value other than `legacy` means modern. Code default: `modern`. |
 | `websrv.custom_favicon` | string | `/s/img/favicon.gif` | Favicon URL (also the PWA manifest icon). Empty means `/s/img/favicon.gif`. A favicon uploaded in the admin panel (Branding) takes precedence until it is removed there. |
 | `websrv.custom_brand_image` | string or list | `[]` | Navbar logo image URL(s). Only the initial value: once a brand image is set in the admin panel (`brand_image_url` site setting), that takes precedence. |
 | `websrv.custom_navbar_brand_text` | string | `""` | Text in the navbar brand, shown next to the brand image when there is one. Empty: only the image, or `main.url.domain` without one. Only the initial value: once the brand text is saved in the admin panel (`brand_text` site setting), that takes precedence. |
-| `websrv.show_koepfe` | boolean | `false` | Show the "Köpfe" overlay (a random image from a list). Users can hide it individually. |
-| `websrv.koepfe` | list of strings | `[]` | Image URLs for the Köpfe overlay. Only used when the `koepfe` storage directory has no images. |
+| `websrv.show_koepfe` | boolean | `false` | **[Admin panel](#feature-switches).** Show the "Köpfe" overlay (a random image from a list). Users can hide it individually. |
+| `websrv.koepfe` | list of strings | `[]` | **[Admin panel](#feature-switches).** Image URLs for the Köpfe overlay. Only used when the `koepfe` storage directory has no images. |
 | `websrv.hide_sidebar_default` | boolean | `true` | **[Admin panel](#feature-switches).** Right sidebar is collapsed by default until the user toggles it. Code default: `false`. |
-| `websrv.phrases` | list of strings | `[Hello World]` | Random phrase shown on item pages and the tags page. Required: an empty or missing list breaks those pages. |
-| `websrv.show_content_warning` | boolean | `true` | Show a content warning modal to visitors. |
+| `websrv.phrases` | list of strings | `[Hello World]` | **[Admin panel](#feature-switches).** Random phrase shown on item pages and the tags page. Required: an empty or missing list breaks those pages. |
+| `websrv.show_content_warning` | boolean | `true` | **[Admin panel](#feature-switches).** Show a content warning modal to visitors. |
 | `websrv.show_mime_picker` | boolean | `true` | **[Admin panel](#feature-switches).** Show the media type picker in the filter/excluded-tags dialog. |
 | `websrv.enable_item_title` | boolean | `true` | **[Admin panel](#feature-switches).** Enable item titles (upload form field and display). |
 | `websrv.enable_dynamic_thumbs` | boolean | `false` | **[Admin panel](#feature-switches).** In the main feed, show items with 5 or more favorites plus comments as larger thumbnails. |
 | `websrv.enable_autoplay` | boolean | `false` | **[Admin panel](#feature-switches).** Default autoplay setting for new users and guests. `false` gives new accounts autoplay disabled. Code default: `true`. |
 | `websrv.enable_swiping` | boolean | `true` | **[Admin panel](#feature-switches).** Default swipe-navigation setting for new users and guests. |
-| `websrv.user_alternative_infobox` | boolean | `false` | Default for the per-user "alternative infobox" item layout. Code default: `true`. |
-| `websrv.user_alternative_steuerung` | boolean | `false` | Default for the per-user "alternative controls" (Steuerung) item layout. Code default: `true`. |
+| `websrv.user_alternative_infobox` | boolean | `false` | **[Admin panel](#feature-switches).** Default for the per-user "alternative infobox" item layout. Code default: `true`. |
+| `websrv.user_alternative_steuerung` | boolean | `false` | **[Admin panel](#feature-switches).** Default for the per-user "alternative controls" (Steuerung) item layout. Code default: `true`. |
 | `websrv.paths.images` | string | `/b` | URL prefix of original files in generated links. This changes links only, not where files are served from. |
 | `websrv.paths.thumbnails` | string | `/t` | URL prefix of thumbnails in generated links. |
 | `websrv.paths.coverarts` | string | `/ca` | URL prefix of audio cover art in generated links. |
@@ -215,7 +222,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.require_video_sound` | boolean | `false` | **[Admin panel](#feature-switches).** Reject video uploads that have no sound: no audio track, or one that is silent throughout (peak level at or below -90 dB). Applies to web uploads (album files included), URL uploads, 4chan rehosts and bot uploads; the upload fails with "This video has no sound." YouTube embeds are not checked. |
 | `websrv.enable_cleanup` | boolean | `false` | Make the admin cleanup tool (`/admin/cleanup`, purges items uploaded in a date range) available. `false` disables it entirely. Otherwise it is switched on in the admin panel, and this value is the default until that is done. |
 | `websrv.cleanup_timeframe_days` | integer | `30` | **Gone.** It was never read. |
-| `websrv.ban_video` | string | `""` | Not read by the current code. |
+| `websrv.ban_video` | string | `""` | **Gone.** It was never read. |
 
 ### Comments
 
