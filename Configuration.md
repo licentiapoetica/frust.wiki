@@ -8,7 +8,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 ## Feature switches
 
-The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs, how long data is kept, and the appearance) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
+The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs, how long data is kept, the appearance and the media types) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
 
 When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
@@ -72,13 +72,13 @@ These keys sit at the top level of the file, not under `main` or `websrv`. Sever
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `enable_pdf` | boolean | `false` | **[Admin panel](#feature-switches).** Allow PDF uploads. `application/pdf` must also be listed in `allowedMimes` and `mimes`, otherwise the upload is rejected earlier. |
-| `enable_nsfl` | boolean | `false` | Enable the NSFL rating. Uploads rated NSFL are rejected while this is off. At startup the code checks that the tag with id `nsfl_tag_id` is called `nsfl` and warns if not. |
+| `enable_nsfl` | boolean | `false` | **[Admin panel](#feature-switches).** Enable the NSFL rating. Uploads rated NSFL are rejected while this is off. At startup the code checks that the tag with id `nsfl_tag_id` is called `nsfl` and warns if not. |
 | `enable_comments` | boolean | `true` | **[Admin panel](#feature-switches).** `false` disables comments site-wide: comment routes are blocked and the comment UI is hidden. |
 | `enable_private_uploads` | boolean | `true` | **[Admin panel](#feature-switches).** Allow upload visibility other than public (1 = unlisted, 2 = private). When `false` every upload is public. |
 | `enable_expiring_uploads` | boolean | `true` | **[Admin panel](#feature-switches).** Allow uploads with an expiry time (a preset or a custom amount, at least 1 minute), after which they are deleted, and burn-after-read uploads. |
 | `default_upload_visibility` | integer | `0` | **[Admin panel](#feature-switches).** Default visibility for new uploads: `0` public, `1` unlisted, `2` private. A user's own default setting takes precedence when `allow_user_upload_visibility` is on. |
 | `allow_user_upload_visibility` | boolean | `true` | **[Admin panel](#feature-switches).** Let users choose visibility per upload (form field or `X-Upload-Visibility` header) and set their own default. When `false`, `default_upload_visibility` is always used. |
-| `enable_item_slugs` | boolean | `true` | Address items by a random 11-character slug instead of the numeric ID. Missing slugs are backfilled at startup. |
+| `enable_item_slugs` | boolean | `true` | **[Admin panel](#feature-switches).** Address items by a random 11-character slug instead of the numeric ID. Missing slugs are backfilled at startup. |
 | `enable_anonymous_access` | boolean | `true` | **[Admin panel](#feature-switches).** Let visitors use the site through an anonymous identity (tied to a device fingerprint) without registering. What they may do is set by `anonymous_permissions`. When `false`, existing anonymous sessions are logged out. |
 | `onara` | boolean | `false` | **[Admin panel](#feature-switches).** Default for the per-user "Onara viewer" (opens items in a fullscreen modal instead of the item page). Users can always change it themselves. |
 
@@ -109,7 +109,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `allowedModes` | list of strings | `[sfw, nsfw, untagged, all, nsfl]` | Content modes, indexed by mode number (0 = sfw, 1 = nsfw, 2 = untagged, 3 = all, 4 = nsfl). A request to switch to a mode whose index has no entry is ignored. Keep the order. |
-| `allowedMimes` | list of strings | `[audio, image, video, application/x-shockwave-flash, ...]` | Upload allow-list. An entry without `/` (e.g. `image`) allows every `image/*` type in `mimes`, and an entry with `/` allows that exact type. The guest scroller uses the `video`/`image`/`audio` entries. |
+| `allowedMimes` | list of strings | `[audio, image, video, application/x-shockwave-flash, ...]` | **[Admin panel](#feature-switches).** Upload allow-list. An entry without `/` (e.g. `image`) allows every `image/*` type in `mimes`, and an entry with `/` allows that exact type. The guest scroller uses the `video`/`image`/`audio` entries. |
 | `nsfl_tag_id` | integer | `4` | Tag ID of the NSFL rating tag (the seed script creates `nsfl` as tag 4). Code default: `3`. |
 | `nsfp` | list of integers | `[2, 3, 4]` | "Not safe for public" tag IDs. Items with these tags are hidden from visitors who are not logged in and from anonymous users; their direct media URLs (`/b/`, `/t/`, `/ca/`) answer `403` for them (under `private_society` guests get the gate's `502`). Rating tags (2 = NSFW, `nsfl_tag_id`) are exempted where `public_nsfw` or `anonymous_permissions.allowed_modes` permit them. Can be overridden in the admin panel (`nsfp` site setting). |
 
@@ -314,7 +314,7 @@ The `sql` object is passed straight to the [postgres.js](https://github.com/pors
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `mimes` | map mime → extension | see example | Every MIME type f0ckm knows, with the file extension used to store it. Uploads must match an entry here *and* `allowedMimes`. Any `application/*` entry other than swf/pdf is treated as an archive. The browser's file picker `accept` list is built from this map. |
+| `mimes` | map mime → extension | see example | **[Admin panel](#feature-switches).** Every MIME type f0ckm knows, with the file extension used to store it. Uploads must match an entry here *and* `allowedMimes`. Any `application/*` entry other than swf/pdf is treated as an archive. The browser's file picker `accept` list is built from this map. |
 
 ## apis
 
