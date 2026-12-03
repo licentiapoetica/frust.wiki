@@ -239,7 +239,6 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.halls_enabled` | boolean | `true` | Enable the site lists, called halls in the code (`/lists`, `/list/<slug>` collections; the old `/halls` and `/h/<slug>` redirect there). |
 | `websrv.userhalls_enabled` | boolean | `true` | Enable user-created halls. |
 | `websrv.enable_userhall_image_upload` | boolean | `true` | Allow cover image uploads for user halls. |
-| `websrv.square_clicker_enabled` | boolean | `true` | Square Clicker rhythm game on audio/video items (hotkey `o`, accepts `.osz` beatmap uploads). |
 | `websrv.enable_oc` | boolean | `true` | Let item managers mark items as OC (original content). |
 | `websrv.abyss_enabled` | boolean | `true` | Enable `/abyss`, the endless vertical scroller. |
 | `websrv.meme_creator` | boolean | `true` | Enable the meme creator. Code default: off. |

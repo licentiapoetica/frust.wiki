@@ -1,6 +1,6 @@
 # API: Comments, chat and messaging
 
-This page covers the interactive parts of f0ckm: comment threads and their attachments, polls and thread subscriptions, the site-wide chat, end-to-end encrypted direct messages, notifications, anonymous passkey identities, Square Clicker beatmaps, and the Server-Sent Events stream that pushes all of these live. Most endpoints use the browser session cookie. The exception is the anonymous login endpoints, which create the session.
+This page covers the interactive parts of f0ckm: comment threads and their attachments, polls and thread subscriptions, the site-wide chat, end-to-end encrypted direct messages, notifications, anonymous passkey identities, and the Server-Sent Events stream that pushes all of these live. Most endpoints use the browser session cookie. The exception is the anonymous login endpoints, which create the session.
 
 See [[API]] for authentication, CSRF and error format.
 
@@ -16,7 +16,6 @@ See [[API]] for authentication, CSRF and error format.
 - [Subscriptions](#subscriptions)
 - [Polls](#polls)
 - [Anonymous identities](#anonymous-identities)
-- [Square clicker](#square-clicker)
 - [Real-time events](#real-time-events)
 
 ## Conventions on this page
@@ -35,7 +34,7 @@ Unless a section says otherwise, the handlers in this page check auth themselves
 
 **CSRF.** Every POST, PUT, PATCH and DELETE made with a session needs `X-CSRF-Token`. Endpoints are only marked here if they deviate from that rule.
 
-**Request bodies.** The router parses a body as JSON only when `Content-Type` is exactly `application/json`. A charset suffix such as `application/json; charset=utf-8` makes it fall back to URL-encoded parsing. Anything else is parsed as `application/x-www-form-urlencoded`. Endpoints that take arrays or objects (polls, Square Clicker, anonymous login) need the JSON form.
+**Request bodies.** The router parses a body as JSON only when `Content-Type` is exactly `application/json`. A charset suffix such as `application/json; charset=utf-8` makes it fall back to URL-encoded parsing. Anything else is parsed as `application/x-www-form-urlencoded`. Endpoints that take arrays or objects (polls, anonymous login) need the JSON form.
 
 **Response content type.** Many handlers here send a JSON body with `Content-Type: text/html; charset=utf-8`, because the router ignores the headers those handlers try to set. Parse the body as JSON whatever the header says.
 
@@ -778,92 +777,6 @@ The old SSH-key login. It has been removed.
 
 - **Auth**: Public.
 - **Response**: always 410 `{"success":false,"msg":"SSH-key anonymous authentication has been replaced by passkeys. Please refresh the page."}`
-
----
-
-## Square clicker
-
-Square Clicker is a rhythm game played on audio and video items. Users create beatmaps ("maps") for an item, or for one entry of an album, and submit scores. YouTube items cannot have maps.
-
-Every endpoint returns 404 `{"success":false,"msg":"Not found"}` when `websrv.square_clicker_enabled` is false. Items with visibility 2 (private) are only visible to their owner and to staff.
-
-Write endpoints use `lib.loggedin`: without a session, the response is 401 with a plain-text body (`401 - Unauthorized`). They take JSON bodies, so send `Content-Type: application/json`.
-
-**Note format.** `notes` is an array of 1 to 3000 objects:
-
-```json
-{"t": 1500, "x": 0.42, "y": 0.6, "d": 0, "p": [[0, 0.42, 0.6], [400, 0.55, 0.6]]}
-```
-
-- `t`: time in milliseconds.
-- `x`, `y`: position from 0 to 1, rounded to 4 decimal places.
-- `d`: hold duration in milliseconds, at most 60,000.
-- `p` (optional): a slider path of `[dt, x, y]` points, with `dt` between 0 and `d`. A path keeps at most 1000 points and is dropped if it has fewer than 2. A whole map can have at most 50,000 path points.
-
-Notes are sorted by `t`. Notes more than 1 second after `duration_ms` are dropped. Titles are trimmed to 80 characters, and an empty title becomes `Untitled`.
-
-### `GET /api/v2/sqc/maps`
-
-The maps of an item, newest first, up to 100.
-
-- **Auth**: Public.
-- **Params** (query): `item_id` (required); `album_item_id` (optional; without it you get the item's own maps).
-- **Response**: `{"success": true, "maps": [{"id": 5, "title": "Hard", "note_count": 312, "duration_ms": 184000, "plays": 9, "created_at": 1761900000, "user_id": 4, "album_item_id": null, "username": "alice", "best": 152000}]}`
-
-### `GET /api/v2/sqc/maps/:id`
-
-One map, with its notes and the top 10 scores.
-
-- **Auth**: Public.
-- **Response**: `{"success": true, "map": {"id": 5, "item_id": 55, "album_item_id": null, "title": "Hard", "notes": [...], "note_count": 312, "duration_ms": 184000, "plays": 9, "created_at": 1761900000, "user_id": 4, "username": "alice"}, "scores": [{"score": 152000, "accuracy": 97.4, "max_combo": 300, "created_at": 1761900500, "username": "bob"}]}`
-
-### `POST /api/v2/sqc/maps`
-
-Create a map.
-
-- **Auth**: Logged in.
-- **Params** (JSON body): `item_id` (required), `album_item_id` (optional), `title`, `duration_ms` (clamped to 0 to 6 hours), `notes` (required).
-- **Response**: `{"success": true, "id": 6}`
-- **Errors**: 400 for a non-audio or non-video target or invalid notes; 404 for an unknown or hidden item.
-
-### `POST /api/v2/sqc/import`
-
-Import osu! beatmap difficulties (`.osu` files) as maps. The web client unpacks `.osz` archives in the browser and sends only the `.osu` text.
-
-- **Auth**: Logged in.
-- **Params** (JSON body):
-  - `item_id` (required), `album_item_id` (optional), `duration_ms` (optional)
-  - `files` (required): an array of `{"name": "...", "text": "<.osu contents>"}`. At most 40 files are used, and their combined text may be at most 16 MB; above that, 413.
-- **Response**: `{"success": true, "imported": 2, "ids": [7, 8], "skipped": [{"version": "Taiko", "reason": "..."}]}`
-- **Notes**: only osu!standard mode is supported. A difficulty with the same title and note count as an existing map of the target is skipped as `already imported`.
-
-### `PUT /api/v2/sqc/maps/:id`
-
-Change a map's title, notes, or both.
-
-- **Auth**: the map's creator, or a Moderator (edits by staff are audit-logged). Anyone else gets 403.
-- **Params** (JSON body): `title` and/or `notes`. Sending neither returns 400 `"Nothing to change"`.
-- **Response**: `{"success": true, "id": 5, "scores_cleared": 14}`
-- **Notes**: changing `notes` deletes the map's scores and resets `plays` to 0.
-
-### `POST /api/v2/sqc/maps/:id/scores`
-
-Submit a score.
-
-- **Auth**: Logged in.
-- **Params** (JSON body):
-  - `hits` (required): `{"300": n, "100": n, "50": n, "miss": n}`. The four counts must add up to the map's `note_count`; otherwise 400 `"Score does not match the map"`.
-  - `score` (required)
-  - `max_combo` (optional)
-- **Response**: `{"success": true, "score": 150210, "accuracy": 97.44}`
-- **Notes**: the server recalculates accuracy from `hits`. `score` is clamped to the maximum possible for the map, `note_count × 300 × (1 + note_count / 25)`, and `max_combo` to `note_count`. Each submission adds one to `plays`.
-
-### `DELETE /api/v2/sqc/maps/:id`
-
-Delete a map.
-
-- **Auth**: the map's creator, or a Moderator (deletions by staff are audit-logged).
-- **Response**: `{"success": true}`
 
 ---
 
