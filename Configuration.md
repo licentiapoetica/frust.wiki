@@ -8,7 +8,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 ## Feature switches
 
-The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, and what guests and anonymous accounts see) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
+The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs and how long data is kept) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
 
 When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
@@ -156,14 +156,15 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `websrv.log_user_ips` | boolean | `false` | Store user IPs (sessions, uploads, comments, reports, ...). When `false`, no IPs are persisted. |
+| `websrv.log_user_ips` | boolean | `false` | **[Admin panel](#feature-switches).** Store user IPs (sessions, uploads, comments, reports, ...). When `false`, no IPs are persisted. |
 | `websrv.hash_user_ips` | boolean | `true` | When IPs are stored, store HMAC-SHA256 hashes instead of raw addresses (see `main.ip_hash_secret`). Code default: `false`. |
 | `websrv.anon_hw_fingerprint` | boolean | `true` | **[Admin panel](#feature-switches).** Compute and store a device fingerprint for anonymous users (used to enforce bans). `false` stops collection and purges stored fingerprints on every retention run. Shown on `/privacy`. |
-| `websrv.retention_ip_days` | integer | `30` | Days before stored IPs are deleted (`user_ips` rows) or nulled (other tables). `0` keeps them forever. The retention job runs hourly. |
-| `websrv.retention_activity_log_days` | integer | `90` | Days before anonymous activity log entries are deleted. `0` = forever. |
-| `websrv.retention_login_attempts_days` | integer | `30` | Days before login attempt records are deleted. `0` = forever. |
-| `websrv.retention_sessions_days` | integer | `365` | Sessions unused this long are deleted (logged out). `0` = forever. |
-| `websrv.retention_fingerprint_days` | integer | `365` | Device fingerprints of anonymous identities inactive this long are cleared. `0` = forever. Active bans are never touched. |
+| `websrv.retention_ip_days` | integer | `30` | **[Admin panel](#feature-switches).** Days before stored IPs are deleted (`user_ips` rows) or nulled (other tables). `0` keeps them forever. The retention job runs hourly. |
+| `websrv.retention_activity_log_days` | integer | `90` | **[Admin panel](#feature-switches).** Days before anonymous activity log entries are deleted. `0` = forever. |
+| `websrv.retention_login_attempts_days` | integer | `30` | **[Admin panel](#feature-switches).** Days before login attempt records are deleted. `0` = forever. |
+| `websrv.retention_sessions_days` | integer | `365` | **[Admin panel](#feature-switches).** Sessions unused this long are deleted (logged out). `0` = forever. |
+| `websrv.retention_fingerprint_days` | integer | `365` | **[Admin panel](#feature-switches).** Device fingerprints of anonymous identities inactive this long are cleared. `0` = forever. Active bans are never touched. |
+| `websrv.retention_scraper_days` | integer | `30` | **[Admin panel](#feature-switches).** Days before the scraper guard's per-hour request counts and past blocks are deleted. `0` = forever. |
 
 ### Registration, accounts and access
 
@@ -213,7 +214,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.archive_thumb` | string | `/s/img/archive.webp` | **[Admin panel](#feature-switches).** Thumbnail image for archive items. |
 | `websrv.require_video_sound` | boolean | `false` | **[Admin panel](#feature-switches).** Reject video uploads that have no sound: no audio track, or one that is silent throughout (peak level at or below -90 dB). Applies to web uploads (album files included), URL uploads, 4chan rehosts and bot uploads; the upload fails with "This video has no sound." YouTube embeds are not checked. |
 | `websrv.enable_cleanup` | boolean | `false` | Make the admin cleanup tool (`/admin/cleanup`, purges items uploaded in a date range) available. `false` disables it entirely. Otherwise it is switched on in the admin panel, and this value is the default until that is done. |
-| `websrv.cleanup_timeframe_days` | integer | `30` | Not read by the current code. |
+| `websrv.cleanup_timeframe_days` | integer | `30` | **Gone.** It was never read. |
 | `websrv.ban_video` | string | `""` | Not read by the current code. |
 
 ### Comments
@@ -243,7 +244,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.private_messages` | boolean | `true` | **[Admin panel](#feature-switches).** Enable direct messages (end-to-end encrypted in the browser). |
 | `websrv.dm_attachments` | boolean | `true` | Allow file attachments in DMs. Requires `private_messages`. |
 | `websrv.dm_unencrypted` | boolean | `false` | Allow sending DMs and attachments without end-to-end encryption (e.g. to users who have no key yet). |
-| `websrv.dm_attachment_expiry_days` | integer | `90` | Days until DM attachments expire. Code default: `90`. |
+| `websrv.dm_attachment_expiry_days` | integer | `90` | **[Admin panel](#feature-switches).** Days until DM attachments expire. Code default: `90`. |
 | `websrv.halls_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Enable the site lists, called halls in the code (`/lists`, `/list/<slug>` collections; the old `/halls` and `/h/<slug>` redirect there). |
 | `websrv.userhalls_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Enable user-created halls. |
 | `websrv.enable_userhall_image_upload` | boolean | `true` | **[Admin panel](#feature-switches).** Allow cover image uploads for user halls. |
