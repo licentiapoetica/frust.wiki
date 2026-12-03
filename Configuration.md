@@ -8,9 +8,9 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 ## Feature switches
 
-The site's on/off switches (lists, polls, chat, albums, direct messages, Flash, and the rest marked **Admin panel** below) are set in the admin panel, under dashboard → Settings → Features. They're stored in the database, so a change applies at once on every server.
+The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, and the upload rules) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
 
-When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Features block lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
+When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
 ## Contents
 
@@ -47,7 +47,7 @@ When a server with this change starts for the first time, each switch takes the 
 | `main.mail` | string | `admin@example.com` | Contact address shown on the `/about` and `/privacy` pages. |
 | `main.maxfilesize` | integer (bytes) | `104857600` | Maximum upload size for normal users. Code default: 150 MiB in the web upload handler. |
 | `main.adminmultiplier` | number | `3.5` | Multiplier applied to `maxfilesize` (and to the comment attachment limit) for admins. |
-| `main.upload_limit` | integer | `300` | Maximum uploads per user in a rolling 12-hour window. Admins and moderators are exempt. Code default: `69`. |
+| `main.upload_limit` | integer | `300` | **[Admin panel](#feature-switches).** Maximum uploads per user in a rolling 12-hour window. Admins and moderators are exempt. Code default: `69`. |
 | `main.ignored` | list of strings | `[example.net, example.org]` | Not read anywhere in the current code. |
 | `main.invite_secret` | string | `YOUR_SECRET_HERE` | Secret mixed into invite tokens created through the Matrix `!invite` command. Also used as the IP hashing secret if neither `IP_HASH_SECRET` nor `main.ip_hash_secret` is set. Replace with a random value. |
 | `main.ip_hash_secret` | string | `""` | HMAC-SHA256 secret for hashing IPs. The `IP_HASH_SECRET` environment variable takes precedence and is the recommended place for it. If neither is set, `invite_secret` is used. Startup fails if no secret is available at all. |
@@ -71,13 +71,13 @@ These keys sit at the top level of the file, not under `main` or `websrv`. Sever
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `enable_pdf` | boolean | `false` | Allow PDF uploads. `application/pdf` must also be listed in `allowedMimes` and `mimes`, otherwise the upload is rejected earlier. |
+| `enable_pdf` | boolean | `false` | **[Admin panel](#feature-switches).** Allow PDF uploads. `application/pdf` must also be listed in `allowedMimes` and `mimes`, otherwise the upload is rejected earlier. |
 | `enable_nsfl` | boolean | `false` | Enable the NSFL rating. Uploads rated NSFL are rejected while this is off. At startup the code checks that the tag with id `nsfl_tag_id` is called `nsfl` and warns if not. |
 | `enable_comments` | boolean | `true` | `false` disables comments site-wide: comment routes are blocked and the comment UI is hidden. |
-| `enable_private_uploads` | boolean | `true` | Allow upload visibility other than public (1 = unlisted, 2 = private). When `false` every upload is public. |
-| `enable_expiring_uploads` | boolean | `true` | Allow uploads with an expiry time (a preset or a custom amount, at least 1 minute), after which they are deleted, and burn-after-read uploads. |
-| `default_upload_visibility` | integer | `0` | Default visibility for new uploads: `0` public, `1` unlisted, `2` private. A user's own default setting takes precedence when `allow_user_upload_visibility` is on. |
-| `allow_user_upload_visibility` | boolean | `true` | Let users choose visibility per upload (form field or `X-Upload-Visibility` header) and set their own default. When `false`, `default_upload_visibility` is always used. |
+| `enable_private_uploads` | boolean | `true` | **[Admin panel](#feature-switches).** Allow upload visibility other than public (1 = unlisted, 2 = private). When `false` every upload is public. |
+| `enable_expiring_uploads` | boolean | `true` | **[Admin panel](#feature-switches).** Allow uploads with an expiry time (a preset or a custom amount, at least 1 minute), after which they are deleted, and burn-after-read uploads. |
+| `default_upload_visibility` | integer | `0` | **[Admin panel](#feature-switches).** Default visibility for new uploads: `0` public, `1` unlisted, `2` private. A user's own default setting takes precedence when `allow_user_upload_visibility` is on. |
+| `allow_user_upload_visibility` | boolean | `true` | **[Admin panel](#feature-switches).** Let users choose visibility per upload (form field or `X-Upload-Visibility` header) and set their own default. When `false`, `default_upload_visibility` is always used. |
 | `enable_item_slugs` | boolean | `true` | Address items by a random 11-character slug instead of the numeric ID. Missing slugs are backfilled at startup. |
 | `enable_anonymous_access` | boolean | `true` | Let visitors use the site through an anonymous identity (tied to a device fingerprint) without registering. What they may do is set by `anonymous_permissions`. When `false`, existing anonymous sessions are logged out. |
 | `onara` | boolean | `false` | Default for the per-user "Onara viewer" (opens items in a fullscreen modal instead of the item page). Users can always change it themselves. |
@@ -139,7 +139,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.hide_sidebar_default` | boolean | `true` | **[Admin panel](#feature-switches).** Right sidebar is collapsed by default until the user toggles it. Code default: `false`. |
 | `websrv.phrases` | list of strings | `[Hello World]` | Random phrase shown on item pages and the tags page. Required: an empty or missing list breaks those pages. |
 | `websrv.show_content_warning` | boolean | `true` | Show a content warning modal to visitors. |
-| `websrv.show_mime_picker` | boolean | `true` | Show the media type picker in the filter/excluded-tags dialog. |
+| `websrv.show_mime_picker` | boolean | `true` | **[Admin panel](#feature-switches).** Show the media type picker in the filter/excluded-tags dialog. |
 | `websrv.enable_item_title` | boolean | `true` | **[Admin panel](#feature-switches).** Enable item titles (upload form field and display). |
 | `websrv.enable_dynamic_thumbs` | boolean | `false` | **[Admin panel](#feature-switches).** In the main feed, show items with 5 or more favorites plus comments as larger thumbnails. |
 | `websrv.enable_autoplay` | boolean | `false` | **[Admin panel](#feature-switches).** Default autoplay setting for new users and guests. `false` gives new accounts autoplay disabled. Code default: `true`. |
@@ -178,7 +178,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.private_society_gate` | string | `cloudflare` | Gate page style: `cloudflare` (fake Cloudflare error page), `custom` (render `private_society_gate_template`), anything else means a plain nginx "502 Bad Gateway" page. |
 | `websrv.private_society_gate_location` | string | `Frankfurt` | Location text shown in the fake Cloudflare gate page. |
 | `websrv.private_society_gate_template` | string | `_gate_template` | View name in `views/` (without `.html`) used when the gate is `custom`. |
-| `websrv.protect_files` | boolean | `false` | Require a session cookie for direct file URLs. Without one, the request gets 401 (or the gate page under `private_society`). |
+| `websrv.protect_files` | boolean | `false` | **[Admin panel](#feature-switches).** Require a session cookie for direct file URLs. Without one, the request gets 401 (or the gate page under `private_society`). |
 | `websrv.public_nsfw` | boolean | `false` | Let visitors who are not logged in see NSFW items. |
 | `websrv.public_untagged` | boolean | `false` | Let visitors who are not logged in see unrated (untagged) items. |
 | `websrv.enable_tor_hs` | boolean | `true` | When `false`, requests arriving via a .onion host get 503. When `true` and `main.onion` is set, the `Onion-Location` header is sent. |
@@ -200,18 +200,18 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `websrv.web_url_upload` | boolean | `true` | Allow uploads from a URL (downloaded server side). Code default: off. |
+| `websrv.web_url_upload` | boolean | `true` | **[Admin panel](#feature-switches).** Allow uploads from a URL (downloaded server side). Code default: off. |
 | `websrv.enable_youtube_upload` | boolean | `true` | **[Admin panel](#feature-switches).** A YouTube URL upload creates an embedded YouTube item instead of downloading the video. |
-| `websrv.web_meta_extraction` | boolean | `true` | Enable the metadata (title, location and similar) fetch/extraction API for URLs and items. Code default: off. |
-| `websrv.bypass_duplicate_check` | boolean | `true` | Skip the duplicate checks (checksum and perceptual hash) on upload and store duplicates with a modified checksum. Code default: `false`. |
-| `websrv.shitpost_mode` | boolean | `false` | Treat every non-album upload as a "shitpost" (uploads without the normal rating/tag requirements). Users can also flag single uploads. |
-| `websrv.shitpost_require_rating` | boolean | `false` | Shitposts still need a rating (except admin API uploads). |
-| `websrv.shitpost_min_tags` | integer | `0` | Minimum tags on a shitpost. |
+| `websrv.web_meta_extraction` | boolean | `true` | **[Admin panel](#feature-switches).** Enable the metadata (title, location and similar) fetch/extraction API for URLs and items. Code default: off. |
+| `websrv.bypass_duplicate_check` | boolean | `true` | **[Admin panel](#feature-switches).** Skip the duplicate checks (checksum and perceptual hash) on upload and store duplicates with a modified checksum. Code default: `false`. |
+| `websrv.shitpost_mode` | boolean | `false` | **[Admin panel](#feature-switches).** Treat every non-album upload as a "shitpost" (uploads without the normal rating/tag requirements). Users can also flag single uploads. |
+| `websrv.shitpost_require_rating` | boolean | `false` | **[Admin panel](#feature-switches).** Shitposts still need a rating (except admin API uploads). |
+| `websrv.shitpost_min_tags` | integer | `0` | **[Admin panel](#feature-switches).** Minimum tags on a shitpost. |
 | `websrv.enable_swf` | boolean | `false` | **[Admin panel](#feature-switches).** Show Flash (SWF) items through Ruffle and include them in the scroller. Uploads additionally need the Flash mime types in `allowedMimes`. |
-| `websrv.swf_thumb` | string | `/s/img/swf.png` | Thumbnail image for SWF items. Paths starting with `/` are relative to `public/`. |
+| `websrv.swf_thumb` | string | `/s/img/swf.png` | **[Admin panel](#feature-switches).** Thumbnail image for SWF items. Paths starting with `/` are relative to `public/`. |
 | `websrv.enable_archive` | boolean | `true` | **[Admin panel](#feature-switches).** Allow archive uploads (any `application/*` type in `mimes` other than swf and pdf). `false` rejects them. |
-| `websrv.archive_thumb` | string | `/s/img/archive.webp` | Thumbnail image for archive items. |
-| `websrv.require_video_sound` | boolean | `false` | Reject video uploads that have no sound: no audio track, or one that is silent throughout (peak level at or below -90 dB). Applies to web uploads (album files included), URL uploads, 4chan rehosts and bot uploads; the upload fails with "This video has no sound." YouTube embeds are not checked. |
+| `websrv.archive_thumb` | string | `/s/img/archive.webp` | **[Admin panel](#feature-switches).** Thumbnail image for archive items. |
+| `websrv.require_video_sound` | boolean | `false` | **[Admin panel](#feature-switches).** Reject video uploads that have no sound: no audio track, or one that is silent throughout (peak level at or below -90 dB). Applies to web uploads (album files included), URL uploads, 4chan rehosts and bot uploads; the upload fails with "This video has no sound." YouTube embeds are not checked. |
 | `websrv.enable_cleanup` | boolean | `false` | Make the admin cleanup tool (`/admin/cleanup`, purges items uploaded in a date range) available. `false` disables it entirely. Otherwise it is switched on in the admin panel, and this value is the default until that is done. |
 | `websrv.cleanup_timeframe_days` | integer | `30` | Not read by the current code. |
 | `websrv.ban_video` | string | `""` | Not read by the current code. |
