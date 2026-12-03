@@ -118,9 +118,11 @@ Each step is its own pull request, in this order:
 
 Decided on 2026-12-03, in the second round.
 
-- **`config.yaml` covers how the server runs:** database, paths, secrets, bots, proxy, Tor. **The admin panel covers how the site behaves:** registration, limits, texts, branding, features on and off. Behaviour settings move from `config.yaml` to the panel step by step, and the places where both set the same thing go away.
-- **A moved setting keeps its value.** On the first start after the move, the value in `config.yaml` becomes the panel value. From then on the file key is ignored, the log says so once, and `f0ckm config-update` removes it from `config.yaml` and the example.
-- **First move: the feature switches,** about 27 of them, on one panel page. These stay in `config.yaml`: `enable_tor_hs` (needs the Tor container), `private_society` with its gate settings, and `public_nsfw` / `public_untagged` (what guests see is decided at install).
+- **`config.yaml` covers how the server runs:** database, paths, secrets, bots, proxy, Tor. **The admin panel covers how the site behaves.**
+- **27 feature switches moved to the panel** (dashboard → Settings → Features, a closed block). On the first start each switch takes its value from `config.yaml`, once. After that the panel decides, and the key in `config.yaml` is ignored: the log and the Features block say so, and the admin can delete the line. `f0ckm config-update` doesn't remove these keys, because it runs before the server's first start and can't know whether a value has been imported yet.
+- **These stay in `config.yaml`:** `enable_tor_hs` (needs the Tor container), `private_society` with its gate settings, and `public_nsfw` / `public_untagged`.
+- **`allow_comment_deletion` is gone.** Whether members may delete their own comments is the **Delete own comments** permission alone.
+- **That's the end of the moving.** No further settings leave `config.yaml` (limits, guest and anonymous rules): who may do what is the job of the permission settings. **The admin dashboard stays as it is.**
 
 ## Frontends: shared building blocks
 
@@ -142,5 +144,5 @@ Decided on 2026-12-03, in the second round.
 ## Order of the work, second round
 
 1. Monitoring
-2. The feature switches into the panel
+2. The feature switches into the panel (the last move)
 3. Comments as a shared block (five pull requests)
