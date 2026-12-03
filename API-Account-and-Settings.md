@@ -487,9 +487,11 @@ Deletes one of your own tokens that has not been used yet.
 
 ## Personal halls
 
-Halls are named collections of items owned by a user, browsable at `/user/:owner/halls`. All endpoints below return `404 {"success":false}` when `websrv.userhalls_enabled` is `false`, except the two item endpoints, which do not check that flag. Authorization is checked inside each handler: any session works, including anonymous ones, and without one the response is `401 {"success":false,"msg":"Login required"}`. Errors from the hall helpers use the key `message`, not `msg`. Slugs are lowercased, with runs of characters other than `a-z0-9` turned into `-`.
+Halls (shown to visitors as *lists*) are named collections of items owned by a user, browsable at `/user/:owner/lists` and `/user/:owner/list/:slug` (the old `/user/:owner/halls` and `/user/:owner/hall/:slug` redirect there with `301`). All endpoints below return `404 {"success":false}` when `websrv.userhalls_enabled` is `false`, except the two item endpoints, which do not check that flag. Authorization is checked inside each handler: any session works, including anonymous ones, and without one the response is `401 {"success":false,"msg":"Login required"}`. Errors from the hall helpers use the key `message`, not `msg`. Slugs are lowercased, with runs of characters other than `a-z0-9` turned into `-`.
 
-### `GET /api/v2/me/halls`
+An admin can manage another user's halls by adding `?user_id=<id>` to the create, update, delete and image endpoints. Every write endpoint also takes a plain HTML form post (`application/x-www-form-urlencoded`, or `multipart/form-data` for the image) with a `csrf_token` field and a `back` field (a local path, optionally with `#anchor`). The server then answers with a redirect to `back` instead of JSON, and a failure's message is shown once on that page. PATCH and DELETE have `POST` equivalents for this, listed with each endpoint.
+
+### `GET /api/v2/me/lists`
 
 Lists your halls, private ones included.
 
@@ -500,30 +502,30 @@ Lists your halls, private ones included.
   ```
   `total_items` counts active items of every rating; your excluded tags are not applied. It may arrive as a string, because Postgres returns `COUNT` as bigint.
 
-### `POST /api/v2/me/halls`
+### `POST /api/v2/me/lists`
 
 Creates a hall.
 
 - **Auth**: Logged in.
-- **Params**: `name` (required). `slug` (optional, derived from `name` if missing). `description` (optional).
+- **Params**: `name` (required). `slug` (optional, derived from `name` if missing). `description` (optional). `is_private` (optional, see below; new halls are public by default).
 - **Response**: `{"success":true,"hall":{"id":5,"name":"Cats","slug":"cats"}}`. Returns `400 {"success":false,"msg":"Name is required"}` or `409 {"success":false,"message":"A hall with this slug already exists"}`.
 
-### `PATCH /api/v2/me/halls/:slug`
+### `PATCH /api/v2/me/lists/:slug`
 
-Updates a hall. Fields that are left out keep their current value.
+Updates a hall. Fields that are left out keep their current value. `POST /api/v2/me/lists/:slug` does the same (for plain forms).
 
 - **Auth**: Logged in (owner).
-- **Params**: `name`, `slug` (new slug), `description` (empty string clears it), `is_private` (`true`, `"true"` or `1` count as true).
-- **Response**: `{"success":true,"newSlug":"cats"}`. Returns `400 {"success":false,"message":"Hall not found" | "Slug already taken"}`.
+- **Params**: `name` (an empty name is refused), `slug` (new slug), `description` (empty string clears it), `is_private` (`true`, `"true"`, `"1"`, `"on"` or `1` count as true; anything else, e.g. `"0"`, as false).
+- **Response**: `{"success":true,"newSlug":"cats"}`. Returns `400 {"success":false,"msg":"Name cannot be empty"}` or `400 {"success":false,"message":"Hall not found" | "Slug already taken"}`.
 
-### `DELETE /api/v2/me/halls/:slug`
+### `DELETE /api/v2/me/lists/:slug`
 
-Deletes a hall and its custom image.
+Deletes a hall and its custom image. `POST /api/v2/me/lists/:slug/delete` does the same (for plain forms).
 
-- **Auth**: Logged in (owner). An admin can pass `?user_id=<id>` to delete another user's hall.
+- **Auth**: Logged in (owner), or an admin with `?user_id=<id>`.
 - **Response**: `{"success":true}` or `404 {"success":false,"message":"Hall not found"}`.
 
-### `POST /api/v2/me/halls/:slug/items`
+### `POST /api/v2/me/lists/:slug/items`
 
 Adds an item to a hall.
 
@@ -531,30 +533,40 @@ Adds an item to a hall.
 - **Params**: `item_id` (int, required, must be an active item).
 - **Response**: `{"success":true}`. Returns `400 Missing item_id`, `404 Hall not found`, or `409 {"success":false,"message":"Item is already in this hall" | "Item not found or not active"}`.
 
-### `DELETE /api/v2/me/halls/:slug/items/:itemid`
+### `DELETE /api/v2/me/lists/:slug/items/:itemid`
 
 Removes an item from a hall.
 
 - **Auth**: Logged in (owner).
 - **Response**: `{"success":true}` or `404 Hall not found`.
 
-### `POST /api/v2/me/halls/:slug/image`
+### `POST /api/v2/me/list-items`
+
+The item's halls dialog of every frontend, as one form: puts an item into one of your halls or takes it out, or creates a hall with the item in it.
+
+- **Auth**: Logged in (not an anonymous account: `401 Login required`).
+- **Params**: `item_id` (required). `hall` (slug of one of your halls). `action` (`add`, the default, or `remove`). `new_name`: with no `hall` and `action=add`, a hall of that name is created first.
+- **Response**: `{"success":true,"msg":"Added to hall" | "Removed from hall","hall":{"slug":"cats","name":"Cats"}}`, plus `"created":{"slug","name"}` when a hall was created. Returns `400 Missing item_id`, `400 Choose a hall or enter a new name.`, `404 Hall not found`, or `409` with the helper's message (e.g. `Item is already in this hall`, `A hall with this slug already exists`).
+
+### `POST /api/v2/me/lists/:slug/image`
 
 Uploads a custom cover image for a hall.
 
-- **Auth**: Logged in (owner). This is handled by pre-router middleware with its own session lookup. With no session it returns `403 {"success":false,"msg":"Unauthorized"}` (not 401). The CSRF token is accepted as the `X-CSRF-Token` header or the `?csrf_token=` query parameter.
+- **Auth**: Logged in (owner), or an admin with `?user_id=<id>`. This is handled by pre-router middleware with its own session lookup. With no session it returns `403 {"success":false,"msg":"Unauthorized"}` (not 401). The CSRF token is accepted as the `X-CSRF-Token` header or the `?csrf_token=` query parameter; a plain form post (no header, not an XHR/JSON request) sends it as a `csrf_token` field of the multipart body instead, and may add a `back` field.
 - **Params**: `multipart/form-data` with field `file`: gif, jpeg, png or webp, maximum 10 MB.
 - **Response**: `{"success":true}`. Errors: `404 Hall not found`, `400` (bad type, size or content type).
 - **Notes**: Saved as a 600x300 webp. The cached mosaic thumbnails are cleared. This upload is only active when both `websrv.userhalls_enabled` and `websrv.enable_userhall_image_upload` are not `false`. Otherwise the request reaches a fallback route that always answers `400 {"success":false,"msg":"Send as multipart/form-data"}`. The path must not have a trailing slash.
 
-### `DELETE /api/v2/me/halls/:slug/image`
+### `DELETE /api/v2/me/lists/:slug/image`
 
-Removes the custom image. The hall falls back to an automatic mosaic of 3 random items.
+Removes the custom image. The hall falls back to an automatic mosaic of 3 random items. `POST /api/v2/me/lists/:slug/image/delete` does the same (for plain forms).
 
-- **Auth**: Logged in (owner).
+- **Auth**: Logged in (owner), or an admin with `?user_id=<id>`.
 - **Response**: `{"success":true}` or `404 Hall not found`.
 
-The hall image itself is served at `GET /user_hall_image/:userId/:slug?m=<mode>`. Mosaic images (`m`: 0 sfw, 1 nsfw) are cached for one hour.
+The hall image itself is served at `GET /user_list_image/:userId/:slug?m=<mode>`. Mosaic images (`m`: 0 sfw, 1 nsfw) are cached for one hour. The halls pages add `&v=<time>` (the custom image's modification time, `0` without one), so a changed image gets a new URL.
+
+`GET /item-lists/:itemid` returns the body of the default frontend's halls dialog for an item as HTML (logged-in members only, `401` otherwise); f0ckm.js loads it after every change.
 
 ---
 

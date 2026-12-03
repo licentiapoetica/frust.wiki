@@ -825,7 +825,7 @@ Rendered thumbnail grid page (infinite scroll).
   ```
   Private favorites: `{"success": false, "is_private": true, "html": "...", "hasMore": false}`.
 
-### `GET /ajax/halls`
+### `GET /ajax/lists`
 
 All halls (curated collections) as JSON.
 

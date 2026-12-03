@@ -627,9 +627,9 @@ Deletes entries older than a number of days, once.
 
 ## Halls
 
-Halls are curated collections managed by staff. The `/api/v2/admin/halls*` endpoints below are bypass handlers. They exist only when `cfg.websrv.halls_enabled !== false`; otherwise those paths fall through to a 404. They do their own session lookup (Moderator or Admin, otherwise 403 `{"success":false,"msg":"Unauthorized"}`) and require the CSRF token in `X-CSRF-Token` or the `?csrf_token=` query. A body `csrf_token` is not accepted.
+Halls are curated collections managed by staff. The `/api/v2/admin/lists*` endpoints below are bypass handlers. They exist only when `cfg.websrv.halls_enabled !== false`; otherwise those paths fall through to a 404. They do their own session lookup (Moderator or Admin, otherwise 403 `{"success":false,"msg":"Unauthorized"}`) and require the CSRF token in `X-CSRF-Token` or the `?csrf_token=` query. A body `csrf_token` is not accepted.
 
-### `POST /api/v2/admin/halls`
+### `POST /api/v2/admin/lists`
 
 Creates a hall. *Bypass.*
 
@@ -638,7 +638,7 @@ Creates a hall. *Bypass.*
 - **Response:** `{"success":true,"msg":"Hall created","slug":"best-of"}`. Invalid JSON returns 400, and an existing slug returns 409.
 - **Notes:** audited as `create_hall`.
 
-### `PATCH /api/v2/admin/halls/:slug`
+### `PATCH /api/v2/admin/lists/:slug`
 
 Updates a hall's name, description, rating or slug. *Bypass.*
 
@@ -647,7 +647,7 @@ Updates a hall's name, description, rating or slug. *Bypass.*
 - **Response:** `{"success":true,"msg":"Hall updated"}`. On a slug change, the response also contains `"newSlug":"..."`. A slug collision returns 409.
 - **Notes:** renames the custom image file and clears the hall thumbnail cache. Audited as `update_hall` or `rename_hall`.
 
-### `DELETE /api/v2/admin/halls/:slug`
+### `DELETE /api/v2/admin/lists/:slug`
 
 Deletes a hall, its item assignments and its custom image. *Bypass.*
 
@@ -655,7 +655,7 @@ Deletes a hall, its item assignments and its custom image. *Bypass.*
 - **Response:** `{"success":true,"msg":"Hall deleted"}`. Succeeds even if the slug does not exist.
 - **Notes:** not audited.
 
-### `POST /api/v2/admin/halls/:slug/image`
+### `POST /api/v2/admin/lists/:slug/image`
 
 Uploads a custom hall image. *Bypass.*
 
@@ -664,14 +664,14 @@ Uploads a custom hall image. *Bypass.*
 - **Response:** `{"success":true,"msg":"Image uploaded","file":"best-of.webp"}`. An unknown hall returns 404, and a bad type or size returns 400.
 - **Notes:** the image is converted to a 600x300 WebP (animated GIFs stay animated) and saved as `hall_custom/<slug>.webp`.
 
-### `DELETE /api/v2/admin/halls/:slug/image`
+### `DELETE /api/v2/admin/lists/:slug/image`
 
 Removes the custom hall image. *Bypass.*
 
 - **Auth:** Moderator
 - **Response:** `{"success":true,"msg":"Custom image removed"}`
 
-### `POST /mod/halls/add`
+### `POST /mod/lists/add`
 
 Adds an item to a hall. Creates the hall if it does not exist yet.
 
@@ -680,14 +680,14 @@ Adds an item to a hall. Creates the hall if it does not exist yet.
 - **Response:** `{"success":true}`, or `{"success":false,"msg":"Item is already in this hall"}`. Always HTTP 200.
 - **Notes:** audited as `add_to_hall`. This router endpoint is not gated by `halls_enabled`.
 
-### `POST /mod/halls/remove`
+### `POST /mod/lists/remove`
 
 - **Auth:** Moderator
 - **Params:** `id` (int, required), `hall` (slug, required)
 - **Response:** `{"success":true}`, or `{"success":false,"msg":"Hall not found"}`.
 - **Notes:** audited as `remove_from_hall`.
 
-### `POST /mod/halls/update`
+### `POST /mod/lists/update`
 
 Sets a hall's description.
 
@@ -1076,7 +1076,7 @@ These routes render HTML for the staff UI and are not meant as an API.
 - `GET /admin/about`, `GET /admin/rules`, `GET /admin/terms`: page text editors. Admin.
 - `GET /admin/cleanup`: cleanup settings. Admin. Redirects to `/admin` when cleanup is disabled.
 - `GET /admin/chat`: chat manager. Admin. Redirects to `/admin` unless `cfg.websrv.enable_global_chat` is set.
-- `GET /admin/halls`, `GET /mod/halls`: hall manager. Moderator.
+- `GET /admin/lists`, `GET /mod/lists`: hall manager. Moderator.
 - `GET /admin/emojis`: emoji and sticker pack manager. Admin.
 - `GET /admin/memes`: meme template manager. Admin.
 - `GET /admin/koepfe`: Koepfe manager. Admin.

@@ -235,7 +235,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.dm_attachments` | boolean | `true` | Allow file attachments in DMs. Requires `private_messages`. |
 | `websrv.dm_unencrypted` | boolean | `false` | Allow sending DMs and attachments without end-to-end encryption (e.g. to users who have no key yet). |
 | `websrv.dm_attachment_expiry_days` | integer | `90` | Days until DM attachments expire. Code default: `90`. |
-| `websrv.halls_enabled` | boolean | `true` | Enable halls (`/halls`, `/h/<hall>` collections). |
+| `websrv.halls_enabled` | boolean | `true` | Enable the site lists, called halls in the code (`/lists`, `/list/<slug>` collections; the old `/halls` and `/h/<slug>` redirect there). |
 | `websrv.userhalls_enabled` | boolean | `true` | Enable user-created halls. |
 | `websrv.enable_userhall_image_upload` | boolean | `true` | Allow cover image uploads for user halls. |
 | `websrv.square_clicker_enabled` | boolean | `true` | Square Clicker rhythm game on audio/video items (hotkey `o`, accepts `.osz` beatmap uploads). |

@@ -362,7 +362,7 @@ Recognised URL forms (host from `main.url.regex`, or the escaped `main.url.domai
 
 - `/<item>`, where `<item>` is the numeric ID or the 11-character slug
 - `/video/<item>`, `/image/<item>`, `/audio/<item>`
-- `/tag/<tag>/<item>`, `/user/<name>/<item>`, `/user/<name>/favs/<item>`, `/h/<hall>/<item>`
+- `/tag/<tag>/<item>`, `/user/<name>/<item>`, `/user/<name>/favs/<item>`, `/list/<list>/<item>` (also the older `/h/<list>/<item>`), `/user/<name>/list/<list>/<item>`
 - `/b/<8 chars>.<ext>` (direct file links: jpg, webm, gif, mp4, png, mov, mp3, ogg, flac)
 
 An unknown ID or slug gets `no f0cks given! lol D:`.
