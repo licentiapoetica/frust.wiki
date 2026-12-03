@@ -8,7 +8,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 ## Feature switches
 
-The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings and registration) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
+The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, and what guests and anonymous accounts see) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
 
 When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
@@ -53,8 +53,8 @@ When a server with this change starts for the first time, each switch takes the 
 | `main.ip_hash_secret` | string | `""` | HMAC-SHA256 secret for hashing IPs. The `IP_HASH_SECRET` environment variable takes precedence and is the recommended place for it. If neither is set, `invite_secret` is used. Startup fails if no secret is available at all. |
 | `main.ip_hash_legacy_secrets` | list of strings | `[]` | Previous IP hash secrets. Only used to match bans hashed before a secret rotation, never to create new hashes. `invite_secret` is added automatically when a dedicated secret is set. |
 | `main.hide_comments_from_public` | boolean | `false` | **[Admin panel](#feature-switches).** If `true`, comments are hidden from visitors who are not logged in. |
-| `main.guest_anonymize` | boolean | `false` | If `true`, visitors who are not logged in don't see usernames (taggers, favoriters and similar). |
-| `main.anon_anonymize` | boolean | `false` | Same as `guest_anonymize`, but for anonymous-access users. In practice this has no effect, because `anonymous_permissions.anonymize_users` always takes precedence (it has a built-in default of `false`). |
+| `main.guest_anonymize` | boolean | `false` | **[Admin panel](#feature-switches).** If `true`, visitors who are not logged in don't see usernames (taggers, favoriters and similar). |
+| `main.anon_anonymize` | boolean | `false` | **Gone.** It never applied (`anonymous_permissions.anonymize_users` always won); that one is in the admin panel. |
 | `main.timezone` | string | `UTC` | Sets the process `TZ` unless `TZ` is already set in the environment. |
 | `main.development` | boolean | `true` | Development mode. Forced to `false` when `NODE_ENV=production`, `CONTAINER=true`, or the DB host is `f0ckm-db` (Docker). When `true`: DB host defaults to `localhost`, port 5432 becomes 5454, `STORAGE_DIR` defaults to `f0ckm-data`, debug logging is on, and `127.0.0.1` is never IP-banned. Set it to `false` on any public instance. |
 | `main.comment_max_length` | integer | none | *Not in example config.* Maximum comment length in characters (enforced server side and passed to the client). Unset means no limit. |
@@ -79,7 +79,7 @@ These keys sit at the top level of the file, not under `main` or `websrv`. Sever
 | `default_upload_visibility` | integer | `0` | **[Admin panel](#feature-switches).** Default visibility for new uploads: `0` public, `1` unlisted, `2` private. A user's own default setting takes precedence when `allow_user_upload_visibility` is on. |
 | `allow_user_upload_visibility` | boolean | `true` | **[Admin panel](#feature-switches).** Let users choose visibility per upload (form field or `X-Upload-Visibility` header) and set their own default. When `false`, `default_upload_visibility` is always used. |
 | `enable_item_slugs` | boolean | `true` | Address items by a random 11-character slug instead of the numeric ID. Missing slugs are backfilled at startup. |
-| `enable_anonymous_access` | boolean | `true` | Let visitors use the site through an anonymous identity (tied to a device fingerprint) without registering. What they may do is set by `anonymous_permissions`. When `false`, existing anonymous sessions are logged out. |
+| `enable_anonymous_access` | boolean | `true` | **[Admin panel](#feature-switches).** Let visitors use the site through an anonymous identity (tied to a device fingerprint) without registering. What they may do is set by `anonymous_permissions`. When `false`, existing anonymous sessions are logged out. |
 | `onara` | boolean | `false` | Default for the per-user "Onara viewer" (opens items in a fullscreen modal instead of the item page). Users can always change it themselves. |
 
 ## anonymous_permissions
@@ -88,21 +88,21 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `anonymous_permissions.upload` | boolean | `false` | Anonymous users may upload. |
-| `anonymous_permissions.comment` | boolean | `true` | May write comments. |
-| `anonymous_permissions.comment_attachments` | boolean | `false` | May attach files to comments. |
-| `anonymous_permissions.comment_vote` | boolean | `true` | May vote on comments. |
-| `anonymous_permissions.poll_vote` | boolean | `true` | May vote in comment polls. |
-| `anonymous_permissions.tag` | boolean | `true` | May add tags. |
-| `anonymous_permissions.tag_vote` | boolean | `true` | May vote on tags. |
-| `anonymous_permissions.favorite` | boolean | `true` | May favorite items. |
-| `anonymous_permissions.rate_item` | boolean | `false` | May change an item's rating (SFW/NSFW/NSFL). |
-| `anonymous_permissions.filter` | boolean | `true` | May switch content modes and mime filters. When `false` they are locked to SFW. |
-| `anonymous_permissions.exclude_tags` | boolean | `true` | May exclude tags from their feed. If unset, this follows `filter`. |
-| `anonymous_permissions.chan` | boolean | `false` | May use the 4chan viewer/rehost. Admins and members of the `4chan` group always can. |
-| `anonymous_permissions.anonymize_users` | boolean | `false` | Hide usernames from anonymous users (like `main.guest_anonymize` for guests). |
-| `anonymous_permissions.allowed_modes` | list | `[sfw, nsfw, untagged, all, nsfl]` | Content modes anonymous users may switch to. Removing `nsfw`/`nsfl` also filters those ratings out of their feeds. |
-| `anonymous_permissions.allowed_mimes` | list | `[image, video, audio, flash, pdf]` | Media categories anonymous users may filter by. |
+| `anonymous_permissions.upload` | boolean | `false` | **Gone.** The Anon role on the Permissions page decides; config.yaml's value was carried over into it once. |
+| `anonymous_permissions.comment` | boolean | `true` | **Gone.** The Anon role on the Permissions page decides; config.yaml's value was carried over into it once. |
+| `anonymous_permissions.comment_attachments` | boolean | `false` | **Gone.** The Anon role on the Permissions page decides; config.yaml's value was carried over into it once. |
+| `anonymous_permissions.comment_vote` | boolean | `true` | **Gone.** It was never checked anywhere. |
+| `anonymous_permissions.poll_vote` | boolean | `true` | **Gone.** The Anon role on the Permissions page decides; config.yaml's value was carried over into it once. |
+| `anonymous_permissions.tag` | boolean | `true` | **Gone.** The Anon role on the Permissions page decides; config.yaml's value was carried over into it once. |
+| `anonymous_permissions.tag_vote` | boolean | `true` | **Gone.** It was never checked anywhere. |
+| `anonymous_permissions.favorite` | boolean | `true` | **Gone.** The Anon role on the Permissions page decides; config.yaml's value was carried over into it once. |
+| `anonymous_permissions.rate_item` | boolean | `false` | **Gone.** The Anon role on the Permissions page decides; config.yaml's value was carried over into it once. |
+| `anonymous_permissions.filter` | boolean | `true` | **[Admin panel](#feature-switches).** May switch content modes and mime filters. When `false` they are locked to SFW. |
+| `anonymous_permissions.exclude_tags` | boolean | `true` | **[Admin panel](#feature-switches).** May exclude tags from their feed. If unset, this follows `filter`. |
+| `anonymous_permissions.chan` | boolean | `false` | **Gone.** The Anon role on the Permissions page decides; config.yaml's value was carried over into it once. |
+| `anonymous_permissions.anonymize_users` | boolean | `false` | **[Admin panel](#feature-switches).** Hide usernames from anonymous users (like `main.guest_anonymize` for guests). |
+| `anonymous_permissions.allowed_modes` | list | `[sfw, nsfw, untagged, all, nsfl]` | **[Admin panel](#feature-switches).** Content modes anonymous users may switch to. Removing `nsfw`/`nsfl` also filters those ratings out of their feeds. |
+| `anonymous_permissions.allowed_mimes` | list | `[image, video, audio, flash, pdf]` | **[Admin panel](#feature-switches).** Media categories anonymous users may filter by. |
 
 ## Content types and ratings
 
@@ -158,7 +158,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 |---|---|---|---|
 | `websrv.log_user_ips` | boolean | `false` | Store user IPs (sessions, uploads, comments, reports, ...). When `false`, no IPs are persisted. |
 | `websrv.hash_user_ips` | boolean | `true` | When IPs are stored, store HMAC-SHA256 hashes instead of raw addresses (see `main.ip_hash_secret`). Code default: `false`. |
-| `websrv.anon_hw_fingerprint` | boolean | `true` | Compute and store a device fingerprint for anonymous users (used to enforce bans). `false` stops collection and purges stored fingerprints on every retention run. Shown on `/privacy`. |
+| `websrv.anon_hw_fingerprint` | boolean | `true` | **[Admin panel](#feature-switches).** Compute and store a device fingerprint for anonymous users (used to enforce bans). `false` stops collection and purges stored fingerprints on every retention run. Shown on `/privacy`. |
 | `websrv.retention_ip_days` | integer | `30` | Days before stored IPs are deleted (`user_ips` rows) or nulled (other tables). `0` keeps them forever. The retention job runs hourly. |
 | `websrv.retention_activity_log_days` | integer | `90` | Days before anonymous activity log entries are deleted. `0` = forever. |
 | `websrv.retention_login_attempts_days` | integer | `30` | Days before login attempt records are deleted. `0` = forever. |
@@ -179,8 +179,8 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.private_society_gate_location` | string | `Frankfurt` | Location text shown in the fake Cloudflare gate page. |
 | `websrv.private_society_gate_template` | string | `_gate_template` | View name in `views/` (without `.html`) used when the gate is `custom`. |
 | `websrv.protect_files` | boolean | `false` | **[Admin panel](#feature-switches).** Require a session cookie for direct file URLs. Without one, the request gets 401 (or the gate page under `private_society`). |
-| `websrv.public_nsfw` | boolean | `false` | Let visitors who are not logged in see NSFW items. |
-| `websrv.public_untagged` | boolean | `false` | Let visitors who are not logged in see unrated (untagged) items. |
+| `websrv.public_nsfw` | boolean | `false` | **[Admin panel](#feature-switches).** Let visitors who are not logged in see NSFW items. |
+| `websrv.public_untagged` | boolean | `false` | **[Admin panel](#feature-switches).** Let visitors who are not logged in see unrated (untagged) items. |
 | `websrv.enable_tor_hs` | boolean | `true` | When `false`, requests arriving via a .onion host get 503. When `true` and `main.onion` is set, the `Onion-Location` header is sent. |
 | `websrv.inactivity_ban_days` | integer | `60` | **[Admin panel](#feature-switches).** Permanently ban regular accounts (not admins or moderators) that have not been seen for this many days, and end their sessions. Checked every 6 hours. `0` or unset disables it. |
 | `websrv.enable_user_api_keys` | boolean | `true` | **[Admin panel](#feature-switches).** Let users create personal API keys (`X-API-Key` uploads). |
@@ -232,7 +232,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.enable_comment_polls` | boolean | `false` | **[Admin panel](#feature-switches).** Enable polls in comments. |
 | `websrv.comment_polls_unvote` | boolean | `true` | **[Admin panel](#feature-switches).** Let voters take their poll vote back. When `false`, a vote can still be moved to another option but not withdrawn. |
 | `websrv.default_comment_display_mode` | integer | `1` | **[Admin panel](#feature-switches).** Default comment display: `0` tree, `1` linear. Code default: `0`. |
-| `websrv.expose_repost_links_to_guests` | boolean | `false` | Show the repost information row to visitors who are not logged in. |
+| `websrv.expose_repost_links_to_guests` | boolean | `false` | **[Admin panel](#feature-switches).** Show the repost information row to visitors who are not logged in. |
 
 ### Features
 
