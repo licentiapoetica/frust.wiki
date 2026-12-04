@@ -8,7 +8,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 ## Feature switches
 
-The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs, how long data is kept, the appearance and the media types) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
+The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs, how long data is kept, the appearance, the media types and the captcha) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
 
 When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
@@ -27,7 +27,7 @@ When a server with this change starts for the first time, each switch takes the 
 - [apis](#apis)
 - [remote](#remote)
 - [smtp](#smtp)
-- [recaptcha](#recaptcha)
+- [cap](#cap)
 - [Other keys not in the example config](#other-keys-not-in-the-example-config)
 - [Environment variables](#environment-variables)
 - [Site settings (admin panel)](#site-settings-admin-panel)
@@ -375,15 +375,23 @@ Commands:
 | `smtp.from` | string | `admin@example.com` | Sender address. |
 | `smtp.mail_reset_password` | boolean | `false` | Show "forgot password" in the UI. Requires `smtp.enabled`. |
 
-## recaptcha
+## cap
 
-reCAPTCHA v2. It is skipped for requests via .onion (and for reports from localhost).
+Cap, the self-hosted proof-of-work captcha (the browser solves small SHA-256 puzzles; no outside service). Without JavaScript an image captcha stands in. All of these are set in the admin panel (Site settings → Captcha); config.yaml's values were taken over once.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `recaptcha.enabled` | boolean | `false` | Require reCAPTCHA on registration and reports. |
-| `recaptcha.site_key` | string | `YOUR_RECAPTCHA_V2_SITE_KEY` | Site key (placeholder). |
-| `recaptcha.secret_key` | string | `YOUR_RECAPTCHA_V2_SECRET_KEY` | Secret key (placeholder). |
+| `cap.enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Captcha on registration, after failed logins, on reports, and as set below. |
+| `cap.skip_onion` | boolean | `false` | **[Admin panel](#feature-switches).** No captcha for .onion visitors (Tor Browser on "Safest" runs no JavaScript). |
+| `cap.uploads` | string | `anon` | **[Admin panel](#feature-switches).** Before uploading: `off`, `anon` (anonymous accounts) or `all`. Admins, moderators and API-key uploads are never asked. |
+| `cap.comments` | string | `anon` | **[Admin panel](#feature-switches).** Before commenting: `off`, `anon` or `all`. |
+| `cap.pass_minutes` | integer | `10` | **[Admin panel](#feature-switches).** Minutes one solved captcha covers uploads or comments. `0`: every upload (per file) and every comment. |
+| `cap.pass_minutes_anon` | integer | `0` | **[Admin panel](#feature-switches).** The same for anonymous accounts. |
+| `cap.challenge_count` | integer | `50` | **[Admin panel](#feature-switches).** Puzzles per captcha. |
+| `cap.difficulty` | integer | `4` | **[Admin panel](#feature-switches).** Hex digits per puzzle (each one more is 16 times the work). |
+| `cap.hard_challenge_count` | integer | `0` | **[Admin panel](#feature-switches).** For an IP with repeated failed logins or registrations. `0`: four times `challenge_count`. |
+| `cap.hard_difficulty` | integer | `0` | **[Admin panel](#feature-switches).** The same; `0`: `difficulty`. |
+| `recaptcha.enabled` | boolean | | **Gone.** reCAPTCHA was replaced by Cap; this value was taken over into `cap.enabled` once. `recaptcha.site_key` and `recaptcha.secret_key` aren't read. |
 
 ## Other keys not in the example config
 
