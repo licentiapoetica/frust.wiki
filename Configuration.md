@@ -8,7 +8,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 ## Feature switches
 
-The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs, how long data is kept, the appearance, the media types, the captcha, the remote mirror's behaviour and the forgot-password link) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
+The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs, how long data is kept, the appearance, the media types, the captcha, the remote mirror's behaviour, the forgot-password link and the private society) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
 
 When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
@@ -48,7 +48,7 @@ When a server with this change starts for the first time, each switch takes the 
 | `main.maxfilesize` | integer (bytes) | `104857600` | Maximum upload size for normal users. Code default: 150 MiB in the web upload handler. |
 | `main.adminmultiplier` | number | `3.5` | Multiplier applied to `maxfilesize` (and to the comment attachment limit) for admins. |
 | `main.upload_limit` | integer | `300` | **[Admin panel](#feature-switches).** Maximum uploads per user in a rolling 12-hour window. Admins and moderators are exempt. Code default: `69`. |
-| `main.ignored` | list of strings | `[example.net, example.org]` | Not read anywhere in the current code. |
+| `main.ignored` | list of strings | `[example.net, example.org]` | **Gone.** It was never read. |
 | `main.invite_secret` | string | `YOUR_SECRET_HERE` | Secret mixed into invite tokens created through the Matrix `!invite` command. Also used as the IP hashing secret if neither `IP_HASH_SECRET` nor `main.ip_hash_secret` is set. Replace with a random value. |
 | `main.ip_hash_secret` | string | `""` | HMAC-SHA256 secret for hashing IPs. The `IP_HASH_SECRET` environment variable takes precedence and is the recommended place for it. If neither is set, `invite_secret` is used. Startup fails if no secret is available at all. |
 | `main.ip_hash_legacy_secrets` | list of strings | `[]` | Previous IP hash secrets. Only used to match bans hashed before a secret rotation, never to create new hashes. `invite_secret` is added automatically when a dedicated secret is set. |
@@ -122,7 +122,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.port` | string or integer | `"1337"` | HTTP listen port. The Docker setup expects 1337. |
 | `websrv.language` | string | `en` | **[Admin panel](#feature-switches).** Default UI language: `en`, `de`, `nl` or `zange`. Code default: `en`. |
 | `websrv.allow_language_change` | boolean | `true` | **[Admin panel](#feature-switches).** Let users choose their own language in settings. |
-| `websrv.cache` | boolean | `false` | Only toggled by an admin bot command (`cache`). Nothing else reads it, so it has no effect. |
+| `websrv.cache` | boolean | `false` | **Gone.** Nothing read it. |
 | `websrv.eps` | integer | `155` | **[Admin panel](#feature-switches).** Items per page in feeds (entries per site). Required: there is no fallback for the main feed. |
 | `websrv.default_thumb_size` | string | `m` | **[Admin panel](#feature-switches).** Default thumbnail size in the grid: `s`, `m`, `l` or `xl`. Code default: `m`. |
 | `websrv.background` | boolean | `true` | **[Admin panel](#feature-switches).** Default for the per-user animated background. Code default: `true`. |
@@ -182,10 +182,10 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.open_registration_require_mail_andor_token` | boolean | `false` | **[Admin panel](#feature-switches).** With open registration, require a valid email (account activated by mail link) or an invite token. When `false`, username and password are enough and the account is active immediately. |
 | `websrv.registration_applications` | boolean | `false` | With registration closed, visitors without an invite token can apply with a message (20 to 1000 characters); admins approve or decline under `/admin/applications`. Only the value until the admin panel toggle is saved (`registration_applications` site setting). |
 | `websrv.registration_applications_require_email` | boolean | `false` | Applications need an email address. Only the value until the admin panel toggle is saved (`applications_require_email` site setting). |
-| `websrv.private_society` | boolean | `false` | Require login for the whole site. Visitors who are not logged in get a fake error "gate" page, and AJAX requests get a 502. Login, registration and static assets stay reachable. |
-| `websrv.private_society_gate` | string | `cloudflare` | Gate page style: `cloudflare` (fake Cloudflare error page), `custom` (render `private_society_gate_template`), anything else means a plain nginx "502 Bad Gateway" page. |
-| `websrv.private_society_gate_location` | string | `Frankfurt` | Location text shown in the fake Cloudflare gate page. |
-| `websrv.private_society_gate_template` | string | `_gate_template` | View name in `views/` (without `.html`) used when the gate is `custom`. |
+| `websrv.private_society` | boolean | `false` | **[Admin panel](#feature-switches).** Require login for the whole site. Visitors who are not logged in get a fake error "gate" page, and AJAX requests get a 502. Login, registration and static assets stay reachable. |
+| `websrv.private_society_gate` | string | `cloudflare` | **[Admin panel](#feature-switches).** Gate page style: `cloudflare` (fake Cloudflare error page), `custom` (render `private_society_gate_template`), anything else means a plain nginx "502 Bad Gateway" page. |
+| `websrv.private_society_gate_location` | string | `Frankfurt` | **[Admin panel](#feature-switches).** Location text shown in the fake Cloudflare gate page. |
+| `websrv.private_society_gate_template` | string | `_gate_template` | **[Admin panel](#feature-switches).** View name in `views/` (without `.html`) used when the gate is `custom`. |
 | `websrv.protect_files` | boolean | `false` | **[Admin panel](#feature-switches).** Require a session cookie for direct file URLs. Without one, the request gets 401 (or the gate page under `private_society`). |
 | `websrv.public_nsfw` | boolean | `false` | **[Admin panel](#feature-switches).** Let visitors who are not logged in see NSFW items. |
 | `websrv.public_untagged` | boolean | `false` | **[Admin panel](#feature-switches).** Let visitors who are not logged in see unrated (untagged) items. |
@@ -234,7 +234,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.fileupload_comments_multifile` | boolean | `true` | **[Admin panel](#feature-switches).** Allow more than one attachment per comment. |
 | `websrv.fileupload_comments_size` | integer (bytes) | `104857600` | **[Admin panel](#feature-switches).** Maximum size per comment attachment (multiplied by `main.adminmultiplier` for admins). Code default: 10 MiB. |
 | `websrv.fileupload_comments_max` | integer | `5` | **[Admin panel](#feature-switches).** Maximum attachments per comment. Only enforced in the browser. |
-| `websrv.fileupload_comments_mode` | string | `attachment` | Passed to the browser, but no client code reads it. Purpose unclear. |
+| `websrv.fileupload_comments_mode` | string | `attachment` | **Gone.** No code used it. |
 | `websrv.fileupload_comments_mimes` | list of strings | `[image, video, audio]` | **[Admin panel](#feature-switches).** Allowed attachment categories, same format as `allowedMimes`. |
 | `websrv.allow_comment_deletion` | — | — | **Removed.** Whether members may delete their own comments is the **Delete own comments** permission (admin panel → Permissions). When a server first starts with this change, a switch that was off (the default) takes that permission away from every role, group and account once, so nothing changes; a switch that was on leaves the permission as it was. |
 | `websrv.enable_comment_polls` | boolean | `false` | **[Admin panel](#feature-switches).** Enable polls in comments. |
@@ -249,15 +249,15 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.enable_global_chat` | boolean | `true` | **[Admin panel](#feature-switches).** Enable the site-wide chat. Code default: off. |
 | `websrv.enable_danmaku` | boolean | `true` | **[Admin panel](#feature-switches).** Enable danmaku (comments scrolling over media). |
 | `websrv.private_messages` | boolean | `true` | **[Admin panel](#feature-switches).** Enable direct messages (end-to-end encrypted in the browser). |
-| `websrv.dm_attachments` | boolean | `true` | Allow file attachments in DMs. Requires `private_messages`. |
-| `websrv.dm_unencrypted` | boolean | `false` | Allow sending DMs and attachments without end-to-end encryption (e.g. to users who have no key yet). |
+| `websrv.dm_attachments` | boolean | `true` | **[Admin panel](#feature-switches).** Allow file attachments in DMs. Requires `private_messages`. |
+| `websrv.dm_unencrypted` | boolean | `false` | **[Admin panel](#feature-switches).** Allow sending DMs and attachments without end-to-end encryption (e.g. to users who have no key yet). |
 | `websrv.dm_attachment_expiry_days` | integer | `90` | **[Admin panel](#feature-switches).** Days until DM attachments expire. Code default: `90`. |
 | `websrv.halls_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Enable the site lists, called halls in the code (`/lists`, `/list/<slug>` collections; the old `/halls` and `/h/<slug>` redirect there). |
 | `websrv.userhalls_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Enable user-created halls. |
 | `websrv.enable_userhall_image_upload` | boolean | `true` | **[Admin panel](#feature-switches).** Allow cover image uploads for user halls. |
 | `websrv.enable_oc` | boolean | `true` | **[Admin panel](#feature-switches).** Let item managers mark items as OC (original content). |
 | `websrv.abyss_enabled` | boolean | `true` | **[Admin panel](#feature-switches).** Enable `/abyss`, the endless vertical scroller. |
-| `websrv.meme_creator` | boolean | `true` | Enable the meme creator. Code default: off. |
+| `websrv.meme_creator` | boolean | `true` | **[Admin panel](#feature-switches).** Enable the meme creator. Code default: off. |
 
 ## clients
 
