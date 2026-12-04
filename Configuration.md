@@ -8,7 +8,7 @@ Some settings live in the database instead and are changed in the admin panel. S
 
 ## Feature switches
 
-The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs, how long data is kept, the appearance, the media types and the captcha) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
+The settings marked **Admin panel** below (the on/off switches such as lists, polls, chat, albums, direct messages and Flash, the upload rules, the comment settings, registration, what guests and anonymous accounts see, storing IPs, how long data is kept, the appearance, the media types, the captcha, the remote mirror's behaviour and the forgot-password link) are set in the admin panel, on the Site settings page (dashboard → Tools → Site settings). They're stored in the database, so a change applies at once on every server.
 
 When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
@@ -336,19 +336,19 @@ A remote f0ck (f0ck-rs, API v3) as a data source: f0ckm shows that site's conten
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `remote.enabled` | boolean | `false` | Turns the remote source on (sync and fetching media on demand). |
+| `remote.enabled` | boolean | `false` | **[Admin panel](#feature-switches).** Turns the remote source on (sync and fetching media on demand). |
 | `remote.url` | string | `https://f0ck.example` | Base URL of the remote site (`http://` or `https://`). |
 | `remote.token` | string | `""` | An access token, used instead of logging in, so your password is never on this server. Log in on the remote site in a browser with "keep me signed in" (the token is then valid for 20 years, otherwise 12 hours) and copy `f0ck.access_token` from the site's local storage (developer tools → Application/Storage). `F0CKM_REMOTE_TOKEN` overrides it. Anyone who has it can use the remote as you until it expires; changing your password there doesn't revoke it. |
 | `remote.username` | string | `""` | Your login on the remote (when no token is set). |
 | `remote.password` | string | `""` | Your password there. The `F0CKM_REMOTE_PASSWORD` environment variable overrides it. |
-| `remote.mode` | integer | `3` | What the remote shows: `0` sfw, `1` nsfw, `2` untagged, `3` all. |
-| `remote.types` | list | `[]` | Only sync these kinds: any of `video`, `image`, `audio` (e.g. `[video]`). Each kind is synced on its own, from the remote's feed for that kind. Empty: everything. Items of a kind you drop later stay until `f0ckm remote-sync --prune`. |
-| `remote.redact_src` | boolean / `admins` | `false` | `true`: don't keep the mirrored items' source URLs; each sync also blanks the ones mirrored before (for good). `admins`: keep them, but show them to admins only (item page in every frontend, scroller, and the `src:` / `has:src` search, so nobody else can find items by source). Takes effect right away, no sync needed. |
-| `remote.keep_ids` | boolean | `true` | Insert items under the remote's ids where they are free here, so `/123` is the same item on both sites. Otherwise (or when taken) the next local id is used. |
-| `remote.interval` | integer | `0` | Minutes between syncs while the server runs. New items are announced live like uploads. `0`: only `f0ckm remote-sync`. |
-| `remote.watch` | integer | `0` | Seconds between checks for new posts on the remote while the server runs (at least `10`). Each check asks the remote only for items newer than the newest one mirrored (one small request when there's nothing new) and mirrors them right away, announced live like uploads. It doesn't refresh tags of older items; use `remote.interval` or `remote-sync` for that. The two never run at the same time. `0`: off. |
-| `remote.store_media` | boolean | `false` | Keep viewed media in `b/`, `t/`, `ca/` (faster after the first view, but fills the disk). Off: stream everything from the remote every time. |
-| `remote.max_media_mb` | integer | `1024` | With `store_media`: larger media files aren't kept. |
+| `remote.mode` | integer | `3` | **[Admin panel](#feature-switches).** What the remote shows: `0` sfw, `1` nsfw, `2` untagged, `3` all. |
+| `remote.types` | list | `[]` | **[Admin panel](#feature-switches).** Only sync these kinds: any of `video`, `image`, `audio` (e.g. `[video]`). Each kind is synced on its own, from the remote's feed for that kind. Empty: everything. Items of a kind you drop later stay until `f0ckm remote-sync --prune`. |
+| `remote.redact_src` | boolean / `admins` | `false` | **[Admin panel](#feature-switches).** `true`: don't keep the mirrored items' source URLs; each sync also blanks the ones mirrored before (for good). `admins`: keep them, but show them to admins only (item page in every frontend, scroller, and the `src:` / `has:src` search, so nobody else can find items by source). Takes effect right away, no sync needed. |
+| `remote.keep_ids` | boolean | `true` | **[Admin panel](#feature-switches).** Insert items under the remote's ids where they are free here, so `/123` is the same item on both sites. Otherwise (or when taken) the next local id is used. |
+| `remote.interval` | integer | `0` | **[Admin panel](#feature-switches).** Minutes between syncs while the server runs. New items are announced live like uploads. `0`: only `f0ckm remote-sync`. |
+| `remote.watch` | integer | `0` | **[Admin panel](#feature-switches).** Seconds between checks for new posts on the remote while the server runs (at least `10`). Each check asks the remote only for items newer than the newest one mirrored (one small request when there's nothing new) and mirrors them right away, announced live like uploads. It doesn't refresh tags of older items; use `remote.interval` or `remote-sync` for that. The two never run at the same time. `0`: off. |
+| `remote.store_media` | boolean | `false` | **[Admin panel](#feature-switches).** Keep viewed media in `b/`, `t/`, `ca/` (faster after the first view, but fills the disk). Off: stream everything from the remote every time. |
+| `remote.max_media_mb` | integer | `1024` | **[Admin panel](#feature-switches).** With `store_media`: larger media files aren't kept. |
 
 Commands:
 
@@ -373,7 +373,7 @@ Commands:
 | `smtp.user` | string | `smtp_user` | Login user (placeholder). |
 | `smtp.password` | string | `smtp_password` | Login password (placeholder). |
 | `smtp.from` | string | `admin@example.com` | Sender address. |
-| `smtp.mail_reset_password` | boolean | `false` | Show "forgot password" in the UI. Requires `smtp.enabled`. |
+| `smtp.mail_reset_password` | boolean | `false` | **[Admin panel](#feature-switches).** Show "forgot password" in the UI. Requires `smtp.enabled`. |
 
 ## cap
 
