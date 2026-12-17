@@ -12,6 +12,19 @@ The settings marked **Admin panel** below (the on/off switches such as lists, po
 
 When a server with this change starts for the first time, each switch takes the value `config.yaml` has for it. From then on the panel decides: the key in `config.yaml` is ignored, the log says so at startup, and the Site settings page lists the keys that can be deleted. `f0ckm config-update` leaves them in place, because it runs before the server's first start and can't know yet whether a value has been imported. A new install starts with the values `config_example.yaml` used to have.
 
+## Cloudflare gate page
+
+What the fake Cloudflare error page says (`private_society` on, `private_society_gate` set to `cloudflare`) is set on the Site settings page, in the section "Cloudflare gate page" (`/admin/settings#gate`). These settings exist only in the admin panel and have no key in `config.yaml`, except the city (`websrv.private_society_gate_location`).
+
+- **Heading:** title, error code, and the "Visit ... for ..." line (text, link, what for, or no line at all).
+- **Browser, Cloudflare and Host:** for each, the status (Ok or Error), location, name and status text, and which of the three the arrow points at. An empty host location shows the site's address.
+- **City:** behind Cloudflare, each visitor sees the data centre closest to them, and the real Ray ID. With "Visitor's own data centre" off, or when the site isn't behind Cloudflare, the page shows the city from the settings.
+- **Explanation and footer:** "What happened?", "What can I do?" (plain text, line breaks are kept) and the "Performance & security by" name and link. Links have to start with `http://` or `https://`.
+
+A preset fills in all of these at once and is saved right away; "Bad Gateway (default)" resets them. The preview shows what is typed before it is saved.
+
+The sign-in stays hidden on the page: it opens from the last "a" of the title (the last letter if there is none) or from the bottom left corner of the window.
+
 ## Contents
 
 - [main](#main)
@@ -22,6 +35,7 @@ When a server with this change starts for the first time, each switch takes the 
 - [clients](#clients)
 - [sql](#sql)
 - [Feature switches](#feature-switches)
+- [Cloudflare gate page](#cloudflare-gate-page)
 - [admins](#admins)
 - [mimes](#mimes)
 - [apis](#apis)
@@ -184,7 +198,7 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 | `websrv.registration_applications_require_email` | boolean | `false` | Applications need an email address. Only the value until the admin panel toggle is saved (`applications_require_email` site setting). |
 | `websrv.private_society` | boolean | `false` | **[Admin panel](#feature-switches).** Require login for the whole site. Visitors who are not logged in get a fake error "gate" page, and AJAX requests get a 502. Login, registration and static assets stay reachable. |
 | `websrv.private_society_gate` | string | `cloudflare` | **[Admin panel](#feature-switches).** Gate page style: `cloudflare` (fake Cloudflare error page), `custom` (render `private_society_gate_template`), anything else means a plain nginx "502 Bad Gateway" page. |
-| `websrv.private_society_gate_location` | string | `Frankfurt` | **[Admin panel](#feature-switches).** Location text shown in the fake Cloudflare gate page. |
+| `websrv.private_society_gate_location` | string | `Frankfurt` | **[Admin panel](#feature-switches).** City shown under "Cloudflare" on the fake Cloudflare gate page. Behind Cloudflare every visitor sees the city of their own data centre instead (from the `CF-Ray` header), unless "Visitor's own data centre" is off. See [Cloudflare gate page](#cloudflare-gate-page). |
 | `websrv.private_society_gate_template` | string | `_gate_template` | **[Admin panel](#feature-switches).** View name in `views/` (without `.html`) used when the gate is `custom`. |
 | `websrv.protect_files` | boolean | `false` | **[Admin panel](#feature-switches).** Require a session cookie for direct file URLs. Without one, the request gets 401 (or the gate page under `private_society`). |
 | `websrv.public_nsfw` | boolean | `false` | **[Admin panel](#feature-switches).** Let visitors who are not logged in see NSFW items. |
