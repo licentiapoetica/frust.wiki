@@ -75,9 +75,10 @@ The sign-in stays hidden on the page: it opens from the last "a" of the title (t
 | `main.curl_impersonate` | boolean or string | none | *Not in example config.* Controls the browser-impersonating curl used by the 4chan viewer. `false` disables it. A string adds that directory to the search path. When unset, `curl_<browser><version>` binaries are looked up on `PATH` (the Docker image ships them). |
 | `main.secret` | string | none | *Not in example config.* HMAC secret that signs the admin "impersonate user" cookie. When unset, a random key is generated at each start, so active impersonations end on restart. Set it to keep them across restarts. |
 | `main.sitename` | string | none | *Not in example config.* Relying-party name shown by the browser when a passkey is registered. Code default: `f0ck.dev`. |
-| `main.trigger` | string | none | *Not in example config.* Command prefix for chat bot uploads and help. Code default: `!w`. |
-| `main.upload_channel_keyword` | string | none | *Not in example config.* For non-Matrix bot clients, plain links are only picked up in channels whose name contains this keyword (explicit trigger commands and forwards work anywhere). Code default: `w0bm`. |
-| `main.bot_youtube_download` | boolean | `false` | Chat bots: `true` downloads YouTube links with yt-dlp. Otherwise they become embedded YouTube items like a web YouTube upload (skipped when `websrv.enable_youtube_upload` is `false`). Commented out in the example config. |
+| `main.trigger` | string | `!w` | **Set on `/admin/chatbots`.** Upload command of every chat bot that has none of its own. |
+| `main.upload_channel_keyword` | string | `w0bm` | **Set on `/admin/chatbots`.** IRC channels with this in their name take every link as an upload, without the command. |
+| `main.bot_youtube_download` | boolean | `false` | **Set on `/admin/chatbots`.** `true` downloads YouTube links with yt-dlp. Otherwise they become embedded YouTube items like a web YouTube upload (skipped when `websrv.enable_youtube_upload` is `false`). |
+| `main.telegram_forwards` | string | `anyone` | **Set on `/admin/chatbots`.** Who uploads by forwarding a message to the Telegram bot: `anyone`, `linked` or `off`. |
 
 ## Feature flags (top level)
 
@@ -275,14 +276,16 @@ Permissions for anonymous-access users (see `enable_anonymous_access`). Any key 
 
 ## clients
 
-A list of chat bot connections. Only entries with `enabled: true` are started, and only at server start, so restart after changing them. An enabled entry with an unsupported `type` is skipped with an error in the log. Supported types: `tg`, `matrix`, `irc`. Several entries of one type are allowed (for example two IRC networks); per-type settings read by the website come from the first entry of that type.
+**Set on `/admin/chatbots`.** The list of chat bots. `config.yaml`'s list is taken over once, at the first start of a version with that page; from then on it is ignored. Changes on the page apply without a restart.
 
-Setup steps per network, upload triggers, commands, account linking and permissions are on [[Chat clients|Chat-Clients]].
+Setup steps per network, upload triggers, commands, account linking and permissions are on [[Chat clients|Chat-Clients]]. The fields, as they are stored:
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `clients[].type` | string | `tg` / `matrix` / `irc` | Client type. |
-| `clients[].enabled` | boolean | `false` | Start this client. The `tg` and `matrix` flags also show the account-linking options in the UI. |
+| `clients[].type` | string | | `irc`, `tg`, `matrix` or `discord`. |
+| `clients[].enabled` | boolean | `false` | The bot is switched on. For a Discord webhook: it is used. |
+| `clients[].require_link` | boolean | `true` | Only people with a linked website account can upload with this bot. |
+| `clients[].trigger` | string | `""` | This bot's upload command. Empty: `main.trigger`. |
 | `clients[type=tg].token` | string | `""` | Telegram bot token. Also used for importing Telegram sticker packs. |
 | `clients[type=tg].pollrate` | integer (ms) | `1001` | Pause after a failed poll (at least the 5 s reconnect backoff). Updates themselves are fetched by long polling. Code default: 1000. |
 | `clients[type=matrix].baseUrl` | string | `https://matrix.org` | Homeserver URL. |
@@ -302,7 +305,10 @@ Setup steps per network, upload triggers, commands, account linking and permissi
 | `clients[type=irc].password` | string | `""` | Password. |
 | `clients[type=irc].realname` | string | `bot` | Real name. |
 | `clients[type=irc].channels` | list of strings | `["#example"]` | Channels to join. |
-| `clients[type=discord].webhook_url` | string | none | *Not in example config.* Discord webhook that gets a message for new public uploads. Add an entry `{type: discord, enabled: false, webhook_url: ...}`. Keep `enabled: false`: there is no Discord client, and the webhook is used either way. |
+| `clients[type=discord].token` | string | `""` | Discord bot token. Empty: no bot, only the webhook. |
+| `clients[type=discord].upload_channel_id` | string | `""` | If set, Discord uploads are only accepted in this channel, its threads and direct messages. |
+| `clients[type=discord].notification_channel_id` | string | `""` | Channel that gets a message from the bot for new public uploads. |
+| `clients[type=discord].webhook_url` | string | `""` | Webhook that gets the same message, without a bot. |
 
 ## sql
 
@@ -322,7 +328,7 @@ The `sql` object is passed straight to the [postgres.js](https://github.com/pors
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `admins` | list of objects | `[{}]` | Chat bot privileges. Each entry is `{prefix, level}`. A chat user whose prefix matches exactly (IRC `nick!user@host@<network>`, Telegram `username!id@Telegram`, Matrix `@u:server!@u:server`; send `!self` to the bot to see yours) gets `level`, everyone else 0. Above 10: `!w` others' Matrix messages; above 50: `adminmultiplier` on bot uploads; 100: the maintenance commands. Read on every message, no restart needed. Website admins are managed in the database, not here. See [Chat clients](Chat-Clients#permissions-and-levels). |
+| `admins` | list of objects | `[{}]` | **Set on `/admin/chatbots`** (Bot admins); taken over from `config.yaml` once. Chat bot privileges. Each entry is `{prefix, level}`. A chat user whose prefix matches exactly (IRC `nick!user@host@<network>`, Telegram `username!id@Telegram`, Matrix `@u:server!@u:server`, Discord `username!id@Discord`; send `!self` to the bot to see yours) gets `level`, everyone else 0. Above 10: upload others' Matrix and Discord messages; above 50: the big upload size; 100: the maintenance commands. Website admins are managed in the database, not here. See [Chat clients](Chat-Clients#permissions-and-levels). |
 
 ## mimes
 

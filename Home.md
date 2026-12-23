@@ -5,7 +5,7 @@ f0ckm is a self-hostable imageboard with extensive tagging, searching and filter
 ## Reference
 
 - [[Configuration]]: every option in `config.yaml`, environment variables, and the site settings stored in the database.
-- [[Chat clients (bots)|Chat-Clients]]: the IRC, Telegram and Matrix bots: setup, upload triggers, commands, account linking, permissions.
+- [[Chat clients (bots)|Chat-Clients]]: the IRC, Telegram, Matrix and Discord bots: setup, upload triggers, commands, account linking, permissions.
 - [[Scaling]]: going from one server to several: what scales already, what has to change first, in which order.
 - [[Decisions]]: how f0ckm is built and changed: pull requests and checks, dependency updates, database migrations, test data.
 - [[API]]: authentication, CSRF, errors and conventions shared by all endpoints.

@@ -18,6 +18,7 @@ See [[API]] for authentication, CSRF and error format.
 - [Item moderation](#item-moderation)
 - [Audit log](#audit-log)
 - [Halls](#halls)
+- [Chat bots](#chat-bots)
 - [Emojis and sticker packs](#emojis-and-sticker-packs)
 - [Meme templates](#meme-templates)
 - [Koepfe](#koepfe)
@@ -453,7 +454,7 @@ Approves a queued item.
 - **Response:** with `X-Requested-With: XMLHttpRequest` or `Accept: application/json`, the response is `{"success":true,"item_id":123,"msg":"Item approved"}`. Otherwise it is a 302 to `/:id`. A missing `id` returns 400 JSON, and an item that is not in the queue returns 404 JSON.
 - **Notes:**
   - Moves files out of the pending folders and sends an `approve` notification to the uploader.
-  - For public items (`visibility = 0`), it also posts to the Discord webhook and the Matrix channel when those clients are configured, and sends a `new_item` NOTIFY for live grids.
+  - For public items (`visibility = 0`), it is also announced in the chats that are set up for it ([[Chat clients|Chat-Clients#notifications-to-chat]]), and sends a `new_item` NOTIFY for live grids.
   - Audited as `approve_item`.
 
 ### `POST /mod/deny`
@@ -696,6 +697,22 @@ Sets a hall's description.
 - **Response:** `{"success":true}`, or `{"success":false,"msg":"Hall not found"}`.
 - **Notes:** audited as `update_hall_metadata`.
 
+## Chat bots
+
+What the page `/admin/chatbots` uses. All are **Admin** only. The changing ones take form fields and answer `{"success":true,"msg":"..."}` or, with status 200, `{"success":false,"msg":"...","field":"token"}` with the field that doesn't fit. Changes apply to the running bots at once and are in the audit log by field name, never with a token or password.
+
+| Endpoint | Params | What it does |
+|---|---|---|
+| `GET /api/v2/admin/chatbots/status` | | `{"success":true,"bots":{"<id>":{"state":"online","text":"Connected as ..."}},"console":[...]}`. `state` is `off`, `connecting`, `online`, `warning` or `error`; `console` lists where each connected bot can write. |
+| `POST /api/v2/admin/chatbots/add` | `type`: `irc`, `tg`, `matrix`, `discord` | Adds a bot, switched off. |
+| `POST /api/v2/admin/chatbots/save` | `id`, `enabled` (`on`/`off`) and the bot's fields ([names](Configuration#clients)) | Saves a bot. A text field that isn't sent stays as it is, and so does `require_link`; any other switch that isn't sent is off. An empty token or password keeps the saved one, `<field>_clear=on` removes it. |
+| `POST /api/v2/admin/chatbots/remove` | `id` | Removes a bot with its login. |
+| `POST /api/v2/admin/chatbots/say` | `to` (`<bot id> <target>`), `other` (another target, optional), `text` (at most 2000 characters) | Writes as the bot. |
+| `POST /api/v2/admin/chatbots/admins/set` | `prefix`, `level` (1-100) | Adds a bot admin or changes their level. |
+| `POST /api/v2/admin/chatbots/admins/remove` | `prefix` | Removes a bot admin. |
+
+---
+
 ## Emojis and sticker packs
 
 Custom emojis are used as `:name:` in comments and chat. Changes send an `emojis_updated` NOTIFY so clients reload the emoji list. All endpoints in this section check `session.admin` inline: they return 403 `{"success":false,"message":"Forbidden"}`, or `"Unauthorized"` for the bypass handlers. They also require the CSRF token in the **`X-CSRF-Token` header**; a body token is not enough. The public emoji list (`GET /api/v2/emojis`) is documented elsewhere.
@@ -747,7 +764,7 @@ Imports a Telegram sticker pack as custom emojis. *Bypass.*
 - **Params:** JSON body: `pack_name` (string, required. A pack short name or a `https://t.me/addstickers/<name>` URL.), `display_name` (string, optional. Used for the pack name and the emoji name prefix.)
 - **Response:** `{"success":true,"pack":{"id":3,"name":"Cats","tg_name":"cats_by_x","tg_title":"Cats","sticker_count":28},"imported":28,"failed":0,"errors":[]}`. A pack that was already imported returns 409.
 - **Notes:**
-  - Requires a configured Telegram client (`cfg.clients[]` entry with `type: "tg"` and a `token`). Without it, the call returns 500.
+  - Requires a Telegram bot with a token on `/admin/chatbots`; it may be switched off. Without it, the call returns 500.
   - Emoji names are `<slug>_<NNN>`.
   - Animated TGS stickers are skipped. Video stickers are stored as `.webm`, and static stickers are converted to WebP.
   - Runs synchronously.

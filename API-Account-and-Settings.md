@@ -423,13 +423,13 @@ Verifies the assertion and creates a session, just like `POST /login`.
 
 ## Linked chat accounts
 
-A user links a chat account by generating a short token on the site and then sending `!link <TOKEN>` to the site's Telegram or Matrix bot. The bot stores the chat alias with type `telegram` or `matrix`.
+A user links a chat account by generating a short token on the site and then sending `!link <TOKEN>` to one of the site's chat bots in a direct message. The bot stores the chat alias with type `telegram`, `matrix`, `discord` or `irc`. The token is valid for 10 minutes and works once.
 
 ### `POST /api/v2/settings/link/token`
 
 - **Auth**: Registered.
 - **Params**: `type` (string, optional, default `discord`). It is echoed back but not stored: any bot can redeem the token.
-- **Response**: `{"success":true,"token":"K3J9QX","type":"matrix"}`. The token is 6 uppercase alphanumeric characters.
+- **Response**: `{"success":true,"token":"K3J9QX","type":"matrix"}`. The token is 64 uppercase hex characters (shortened here).
 
 ### `GET /api/v2/settings/link/accounts`
 
